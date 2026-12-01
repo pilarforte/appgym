@@ -11,7 +11,29 @@ h2{font-size:18px;margin:20px 0 10px}
 .sub{color:var(--muted);margin:0 0 18px}
 .muted{color:var(--muted);font-size:14px}
 
-#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(26,29,36,.96);
+/* Ondas naranjas animadas en la parte inferior */
+.waves{position:fixed;left:0;right:0;bottom:0;height:190px;overflow:hidden;pointer-events:none;z-index:0;
+  -webkit-mask-image:linear-gradient(to top,#000 40%,transparent);mask-image:linear-gradient(to top,#000 40%,transparent)}
+.wave{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--accent);animation:drift 14s linear infinite;will-change:transform}
+.w1{opacity:.28;height:100%}
+.w2{opacity:.4;height:78%;animation-duration:10s;animation-direction:reverse}
+.w3{opacity:.6;height:56%;animation-duration:7s}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+#app{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.wave{animation:none}}
+
+/* Pequeños detalles de movimiento */
+.type{animation:rise .4s ease both}
+.type:nth-child(2){animation-delay:.05s}.type:nth-child(3){animation-delay:.1s}
+.type:nth-child(4){animation-delay:.15s}.type:nth-child(5){animation-delay:.2s}.type:nth-child(6){animation-delay:.25s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.btn{transition:transform .12s,filter .12s}.btn:active{transform:scale(.97);filter:brightness(.92)}
+#sheet .panel{animation:sheetUp .28s ease both}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.icon svg{display:block}
+.icon:active{color:var(--danger)}
+
+#tabs{z-index:2;position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(15,17,21,.55);
   backdrop-filter:blur(12px);border-top:1px solid #2c313b;padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{flex:1;background:none;border:0;color:var(--muted);padding:10px 0 8px;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button span{font-size:11px}

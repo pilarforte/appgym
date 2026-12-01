@@ -1,4 +1,4 @@
-const CACHE = 'gymlog-v4';
+const CACHE = 'gymlog-v5';
 const FILES = ['./', 'img/prueba.svg','index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
