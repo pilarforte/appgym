@@ -3,9 +3,11 @@
   --accent:#ff6b35;--tone:#ff6b35;--accent-soft:rgba(255,107,53,.2);--ok:#34c98e;--danger:#ff5c5c;--r:16px;--bar-h:74px;--safe-b:max(calc(env(safe-area-inset-bottom) - 16px),6px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+html,body{margin:0;height:100%;overflow:hidden;color:var(--text);
   font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,sans-serif}
 /* La barra inferior es fija: solo se desplaza el contenido (#app) */
+html{background:var(--bar-solid,#0f1115)}
+body{background:var(--bg)}
 /* fixed + inset:0 ocupa toda la pantalla también en la app instalada del iPhone (100dvh dejaba una franja negra abajo) */
 body{position:fixed;inset:0;height:auto;display:flex;flex-direction:column}
 #app{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;

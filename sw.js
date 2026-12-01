@@ -1,4 +1,4 @@
-const CACHE = 'gymlog-v26';
+const CACHE = 'gymlog-v27';
 const FILES = ['./', 'img/prueba.svg', 'img/ti-brazos.png', 'img/nav-train.png', 'img/nav-progress.png', 'img/nav-settings.png', 'img/ti-piernas.png', 'img/ti-espalda.png', 'img/ti-pecho.png', 'img/ti-abdominales.png','index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

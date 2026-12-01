@@ -26,6 +26,8 @@ if (!TONES.some(t => t.c === tone)) tone = TONES[0].c;
 const applyTone = () => {
   const st = document.documentElement.style, n = parseInt(tone.slice(1), 16);
   st.setProperty('--tone', tone); st.setProperty('--accent', tone);
+  const bar = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round([15, 17, 21][i] * .6535 + v * .3465));
+  st.setProperty('--bar-solid', `rgb(${bar.join(',')})`);
   st.setProperty('--accent-soft', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.2)`);
 };
 applyTone();
@@ -404,21 +406,6 @@ document.addEventListener('change', ev => {
     });
   }
 });
-
-/* iPhone, app instalada: la ventana de la web mide menos que la pantalla (falta el margen superior),
-   así que estiramos la página a la altura real de la pantalla. */
-function fitBody() {
-  if (!navigator.standalone) return;
-  const portrait = innerHeight >= innerWidth;
-  const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  document.body.style.bottom = 'auto';
-  document.body.style.height = Math.max(innerHeight, sh) + 'px';
-  fillDiag();
-}
-fitBody();
-addEventListener('resize', fitBody);
-addEventListener('orientationchange', () => setTimeout(fitBody, 300));
-addEventListener('pageshow', fitBody);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
