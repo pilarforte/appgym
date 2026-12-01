@@ -223,10 +223,28 @@ function openPicker() {
   const sh = $('#sheet');
   sh.hidden = false;
   sh.innerHTML = `<div class="panel"><div class="row between"><h2 style="margin:0">Añadir ejercicio</h2><button class="icon" data-act="closesheet">✕</button></div>
-    <div class="chips">${exercisesFor(s.type).filter(n => !used.has(n)).map(n => `<button class="chip" data-act="addex" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    ${pickerCarousel(exercisesFor(s.type).filter(n => !used.has(n)))}
     <h2>Otro ejercicio</h2>
     <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div>`;
 }
+// Imagen de cada ejercicio. Por ahora una de prueba para todos; aquí se pondrán las fotos reales.
+const exImg = name => 'img/prueba.svg';
+
+function pickerCarousel(names) {
+  if (!names.length) return '<p class="muted">Ya has añadido todos los ejercicios de la lista.</p>';
+  return `<div class="carousel" data-total="${names.length}">${names.map(n => `<div class="slide">
+      <img src="${exImg(n)}" alt="" loading="lazy" draggable="false">
+      <div class="slide-name">${esc(n)}</div>
+      <button class="btn block" data-act="addex" data-name="${esc(n)}">Añadir</button></div>`).join('')}</div>
+    <div class="counter" id="counter">1 / ${names.length}</div>`;
+}
+document.addEventListener('scroll', ev => {
+  const c = ev.target.classList && ev.target.classList.contains('carousel') ? ev.target : null;
+  if (!c) return;
+  const i = Math.round(c.scrollLeft / c.clientWidth) + 1;
+  const el = $('#counter'); if (el) el.textContent = `${i} / ${c.dataset.total}`;
+}, true);
+
 const closeSheet = () => { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; };
 
 function addExercise(name) {
