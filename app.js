@@ -1,0 +1,319 @@
+'use strict';
+/* ===== Datos ===== */
+const TYPES = {
+  piernas: { label: 'Piernas', emoji: '🦵', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
+  brazos: { label: 'Brazos', emoji: '💪', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar'] },
+  espalda: { label: 'Espalda', emoji: '🔙', ex: ['Dominadas', 'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea baja', 'Peso muerto', 'Face pull', 'Pullover en polea'] },
+  pecho: { label: 'Pecho', emoji: '🫁', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones'] },
+  abdominales: { label: 'Abdominales', emoji: '🔥', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
+  cardio: { label: 'Cardio', emoji: '🏃', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
+};
+const KEY = 'gymlog.v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
+let db = load();
+db.deleted = db.deleted || {};
+const saveRaw = () => localStorage.setItem(KEY, JSON.stringify(db));
+
+/* ===== Sincronización con GitHub ===== */
+// Cada sesión lleva una marca `u` (última modificación); los borrados quedan en db.deleted.
+const SKEY = 'gymlog.sync', FILE = 'data.json';
+let sync = null; try { sync = JSON.parse(localStorage.getItem(SKEY)); } catch {}
+let syncMsg = '', syncTimer = null, syncing = false, snap = {};
+const snapStr = s => JSON.stringify({ ...s, u: undefined });
+const takeSnap = () => { snap = {}; db.sessions.forEach(s => snap[s.id] = snapStr(s)); };
+takeSnap();
+function stamp() {
+  const now = Date.now(), ids = new Set();
+  db.sessions.forEach(s => { ids.add(s.id); if (snap[s.id] !== snapStr(s)) { s.u = now; snap[s.id] = snapStr(s); } });
+  Object.keys(snap).forEach(id => { if (!ids.has(id)) { db.deleted[id] = now; delete snap[id]; } });
+}
+const save = () => { stamp(); saveRaw(); scheduleSync(); };
+
+function merge(a, b) {
+  const del = { ...(a.deleted || {}) };
+  for (const [k, v] of Object.entries(b.deleted || {})) del[k] = Math.max(del[k] || 0, v);
+  const m = {};
+  [...a.sessions, ...(b.sessions || [])].forEach(s => { const o = m[s.id]; if (!o || (s.u || 0) > (o.u || 0)) m[s.id] = s; });
+  const sessions = Object.values(m).filter(s => del[s.id] === undefined || del[s.id] < (s.u || 0))
+    .sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id));
+  const custom = {};
+  for (const t of new Set([...Object.keys(a.custom || {}), ...Object.keys(b.custom || {})]).values())
+    custom[t] = [...new Set([...(a.custom[t] || []), ...((b.custom || {})[t] || [])])].sort();
+  const deleted = {}; Object.keys(del).sort().forEach(k => deleted[k] = del[k]);
+  return { sessions, custom, deleted };
+}
+
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\s/g, ''))));
+const ghFetch = (method, body) => fetch(`https://api.github.com/repos/${sync.repo}/contents/${FILE}` + (method === 'GET' ? '?t=' + Date.now() : ''), {
+  method, cache: 'no-store', body: body && JSON.stringify(body),
+  headers: { Authorization: 'Bearer ' + sync.token, Accept: 'application/vnd.github+json' },
+});
+function setMsg(m) { syncMsg = m; const el = document.querySelector('#syncmsg'); if (el) el.textContent = m; }
+function scheduleSync() { if (!sync) return; clearTimeout(syncTimer); syncTimer = setTimeout(runSync, 3000); }
+
+async function runSync() {
+  if (!sync || syncing) return;
+  syncing = true; setMsg('Sincronizando…');
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const r = await ghFetch('GET');
+      let remote = { sessions: [], custom: {}, deleted: {} }, sha, remoteTxt = '';
+      if (r.status === 200) { const j = await r.json(); sha = j.sha; remoteTxt = unb64(j.content); remote = JSON.parse(remoteTxt); }
+      else if (r.status !== 404) throw new Error(r.status === 401 ? 'Token no válido o caducado' : r.status === 403 || r.status === 404 ? 'Sin permiso en el repositorio' : 'Error ' + r.status);
+      stamp();
+      db = merge(db, remote); saveRaw(); takeSnap();
+      const txt = JSON.stringify(db, null, 1);
+      if (txt === remoteTxt) { setMsg('Sincronizado ✓ ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })); break; }
+      const body = { message: 'Gym Log ' + new Date().toISOString().slice(0, 16), content: b64(txt) };
+      if (sha) body.sha = sha;
+      const p = await ghFetch('PUT', body);
+      if (p.ok) { setMsg('Sincronizado ✓ ' + new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })); break; }
+      if (p.status !== 409 && p.status !== 422) throw new Error(p.status === 401 ? 'Token no válido' : p.status === 403 ? 'El token no tiene permiso de escritura' : p.status === 404 ? 'Repositorio no encontrado' : 'Error ' + p.status);
+      if (attempt === 2) throw new Error('Conflicto, reintenta');
+    }
+  } catch (e) { setMsg('⚠ ' + (e.message === 'Failed to fetch' ? 'Sin conexión, se sincronizará luego' : e.message)); }
+  finally {
+    syncing = false;
+    const a = document.activeElement;
+    if (!(a && a.tagName === 'INPUT')) render();
+  }
+}
+
+/* ===== Utilidades ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fmtDate = (iso, long) => new Date(iso + 'T12:00:00').toLocaleDateString('es-ES', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' });
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; };
+const isCardio = t => !!TYPES[t].cardio;
+const units = t => isCardio(t) ? ['min', 'km'] : ['kg', 'reps'];
+const setTxt = (s, t) => isCardio(t) ? `${s.w}min${s.r ? ' · ' + s.r + 'km' : ''}` : `${s.w}kg×${s.r}`;
+const exercisesFor = t => [...new Set([...TYPES[t].ex, ...(db.custom[t] || [])])];
+const sessionById = id => db.sessions.find(s => s.id === id);
+
+/* última vez que se hizo un ejercicio (antes de la sesión dada) */
+function lastTime(name, beforeId) {
+  const cur = sessionById(beforeId);
+  const list = db.sessions
+    .filter(s => s.id !== beforeId && (!cur || s.date <= cur.date))
+    .sort((a, b) => b.date.localeCompare(a.date));
+  for (const s of list) {
+    const e = s.exercises.find(x => x.name === name && x.sets.length);
+    if (e) return { date: s.date, sets: e.sets, type: s.type };
+  }
+  return null;
+}
+const best = (sets, t) => isCardio(t) ? sets.reduce((a, s) => a + s.w, 0) : Math.max(0, ...sets.map(s => s.w));
+const e1rm = s => s.r > 0 ? s.w * (1 + s.r / 30) : 0;
+
+/* ===== Estado de la UI ===== */
+let tab = 'train', currentId = null, progEx = null;
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const app = $('#app');
+  if (tab === 'train') app.innerHTML = currentId && sessionById(currentId) ? viewSession() : viewHome();
+  else if (tab === 'progress') app.innerHTML = viewProgress();
+  else app.innerHTML = viewHistory();
+}
+
+/* ===== Vistas ===== */
+function viewHome() {
+  const t = today();
+  const todays = db.sessions.filter(s => s.date === t);
+  return `<h1>¿Qué entrenas hoy?</h1><p class="sub">${esc(fmtDate(t, true))}</p>
+  <div class="grid">${Object.entries(TYPES).map(([k, v]) => `<button class="type" data-act="start" data-type="${k}"><i>${v.emoji}</i>${v.label}</button>`).join('')}</div>
+  ${todays.length ? `<h2>Hoy</h2>${todays.map(s => `<div class="card row between" data-act="open" data-id="${s.id}" style="cursor:pointer"><div><b>${TYPES[s.type].emoji} ${TYPES[s.type].label}</b><div class="muted">${s.exercises.length} ejercicio(s)</div></div><span class="muted">Continuar ›</span></div>`).join('')}` : ''}`;
+}
+
+function viewSession() {
+  const s = sessionById(currentId), [u1, u2] = units(s.type);
+  const cards = s.exercises.map((e, ei) => {
+    const last = lastTime(e.name, s.id);
+    return `<div class="card">
+      <div class="row between"><div class="ex-name">${esc(e.name)}</div><button class="icon" data-act="delex" data-ei="${ei}">🗑</button></div>
+      <div class="hint">${last ? `Última vez (${esc(fmtDate(last.date))}): ${last.sets.map(x => setTxt(x, s.type)).join(', ')}` : 'Primera vez 🎉'}</div>
+      ${e.sets.map((st, si) => `<div class="set"><span class="n">${si + 1}</span>
+        <label><input type="text" inputmode="decimal" value="${st.w || ''}" placeholder="0" data-f="w" data-ei="${ei}" data-si="${si}"><em>${u1}</em></label>
+        <label><input type="text" inputmode="decimal" value="${st.r || ''}" placeholder="0" data-f="r" data-ei="${ei}" data-si="${si}"><em>${u2}</em></label>
+        <button class="icon" data-act="delset" data-ei="${ei}" data-si="${si}">✕</button></div>`).join('')}
+      <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button></div>`;
+  }).join('');
+  return `<button class="back" data-act="home">‹ Volver</button>
+  <h1>${TYPES[s.type].emoji} ${TYPES[s.type].label}</h1><p class="sub">${esc(fmtDate(s.date, true))}</p>
+  ${cards || '<div class="empty">Añade tu primer ejercicio</div>'}
+  <button class="btn block" data-act="pick">+ Añadir ejercicio</button>
+  <p class="muted" style="text-align:center;margin-top:14px">Se guarda automáticamente ✓</p>
+  <button class="btn danger block" data-act="delsession" data-id="${s.id}">Borrar este entreno</button>`;
+}
+
+function viewProgress() {
+  const names = {};
+  db.sessions.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => x.w)) names[e.name] = s.type; }));
+  const list = Object.keys(names).sort((a, b) => a.localeCompare(b, 'es'));
+  if (!list.length) return `<h1>Progreso</h1><div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
+  if (!progEx || !names[progEx]) progEx = list[0];
+  const t = names[progEx], cardio = isCardio(t);
+  const pts = db.sessions.filter(s => s.exercises.some(e => e.name === progEx && e.sets.length))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(s => { const e = s.exercises.find(x => x.name === progEx); return { date: s.date, v: best(e.sets, t), sets: e.sets }; });
+  const unit = cardio ? 'min' : 'kg';
+  const maxV = Math.max(...pts.map(p => p.v));
+  const first = pts[0].v, lastV = pts[pts.length - 1].v, diff = lastV - first;
+  const allSets = pts.flatMap(p => p.sets);
+  const rm = cardio ? 0 : Math.max(0, ...allSets.map(e1rm));
+  return `<h1>Progreso</h1>
+  <select data-act="progsel">${list.map(n => `<option ${n === progEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+  <div class="stats">
+    <div class="stat"><b>${maxV}${unit}</b><span>${cardio ? 'Mejor sesión' : 'Récord'}</span></div>
+    <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${diff > 0 ? '+' : ''}${Math.round(diff * 10) / 10}${unit}</b><span>Desde el inicio</span></div>
+    <div class="stat"><b>${cardio ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio ? 'Sesiones' : '1RM estimado'}</span></div>
+  </div>
+  ${chart(pts, unit)}
+  <h2>Sesiones</h2>
+  ${[...pts].reverse().map(p => `<div class="card"><div class="row between"><b>${esc(fmtDate(p.date))}</b><span class="muted">${p.v === maxV ? '<span class="pr">🏆 récord</span>' : ''}</span></div>
+    <div class="muted">${p.sets.map(x => esc(setTxt(x, t))).join(' · ')}</div></div>`).join('')}`;
+}
+
+function chart(pts, unit) {
+  const W = 340, H = 180, P = { l: 38, r: 14, t: 18, b: 26 };
+  if (pts.length < 2) return `<div class="card muted" style="text-align:center">Con 2 o más sesiones verás la gráfica 📈</div>`;
+  const vals = pts.map(p => p.v), lo = Math.min(...vals), hi = Math.max(...vals);
+  const span = hi - lo || 1, y0 = lo - span * .15, y1 = hi + span * .15;
+  const x = i => P.l + i * (W - P.l - P.r) / (pts.length - 1);
+  const y = v => P.t + (1 - (v - y0) / (y1 - y0)) * (H - P.t - P.b);
+  const line = pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ');
+  const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#2c313b"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" fill="#8b93a1" font-size="11">${Math.round(v * 10) / 10}</text>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}">${ticks}
+    <polyline points="${line}" fill="none" stroke="#ff6b35" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#ff6b35"/>`).join('')}
+    <text x="${P.l}" y="${H - 6}" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[0].date))}</text>
+    <text x="${W - P.r}" y="${H - 6}" text-anchor="end" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[pts.length - 1].date))}</text></svg>`;
+}
+
+function viewHistory() {
+  const list = [...db.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  return `<h1>Historial</h1>
+  ${list.length ? list.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer">
+    <div class="row between"><b>${TYPES[s.type].emoji} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
+    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
+    : '<div class="empty">Sin entrenos todavía.</div>'}
+  <h2>Sincronizar con GitHub</h2>
+  ${sync ? `<div class="card"><div><b>${esc(sync.repo)}</b> <span class="muted">/ ${FILE}</span></div>
+    <div class="muted" id="syncmsg" style="margin:6px 0 12px">${esc(syncMsg)}</div>
+    <div class="row"><button class="btn block" data-act="syncnow">Sincronizar ahora</button>
+    <button class="btn ghost block" data-act="syncoff">Desconectar</button></div></div>`
+  : `<div class="card"><p class="muted" style="margin-top:0">Guarda tus entrenos en un archivo de un repositorio tuyo (mejor privado). Necesitas un token fino de GitHub con permiso <i>Contents: Read and write</i> solo sobre ese repo.</p>
+    <input class="txt" id="syncrepo" placeholder="usuario/gym-data" autocapitalize="off" autocorrect="off" style="margin-bottom:8px">
+    <input class="txt" id="synctoken" type="password" placeholder="Token (github_pat_…)" autocapitalize="off" autocorrect="off" style="margin-bottom:10px">
+    <button class="btn block" data-act="synccfg">Conectar y sincronizar</button>
+    <div class="muted" id="syncmsg" style="margin-top:8px">${esc(syncMsg)}</div></div>`}
+  <h2>Copia de seguridad</h2>
+  <p class="muted">Exporta un archivo de vez en cuando como respaldo extra.</p>
+  <div class="row"><button class="btn ghost block" data-act="export">⬇︎ Exportar</button>
+  <button class="btn ghost block" data-act="import">⬆︎ Importar</button></div>
+  <input type="file" id="file" accept="application/json" hidden>`;
+}
+
+/* ===== Hoja para elegir ejercicio ===== */
+function openPicker() {
+  const s = sessionById(currentId), used = new Set(s.exercises.map(e => e.name));
+  const sh = $('#sheet');
+  sh.hidden = false;
+  sh.innerHTML = `<div class="panel"><div class="row between"><h2 style="margin:0">Añadir ejercicio</h2><button class="icon" data-act="closesheet">✕</button></div>
+    <div class="chips">${exercisesFor(s.type).filter(n => !used.has(n)).map(n => `<button class="chip" data-act="addex" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <h2>Otro ejercicio</h2>
+    <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div>`;
+}
+const closeSheet = () => { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; };
+
+function addExercise(name) {
+  name = name.trim();
+  if (!name) return;
+  const s = sessionById(currentId);
+  if (s.exercises.some(e => e.name === name)) return closeSheet();
+  const last = lastTime(name, s.id);
+  const first = last ? { w: last.sets[0].w, r: last.sets[0].r } : { w: 0, r: 0 };
+  s.exercises.push({ name, sets: [{ ...first }] });
+  save(); closeSheet(); render();
+}
+
+/* ===== Eventos ===== */
+document.addEventListener('click', ev => {
+  const tb = ev.target.closest('#tabs button');
+  if (tb) { tab = tb.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  const el = ev.target.closest('[data-act]');
+  if (!el || el.tagName === 'SELECT') return;
+  const d = el.dataset, s = currentId && sessionById(currentId);
+  switch (d.act) {
+    case 'start': {
+      let ses = db.sessions.find(x => x.date === today() && x.type === d.type);
+      if (!ses) { ses = { id: uid(), date: today(), type: d.type, exercises: [] }; db.sessions.push(ses); save(); }
+      currentId = ses.id; tab = 'train'; render(); window.scrollTo(0, 0); break; }
+    case 'open': currentId = d.id; tab = 'train'; render(); window.scrollTo(0, 0); break;
+    case 'home':
+      if (s && !s.exercises.length) { db.sessions = db.sessions.filter(x => x.id !== s.id); save(); }
+      currentId = null; render(); break;
+    case 'pick': openPicker(); break;
+    case 'closesheet': closeSheet(); break;
+    case 'addex': addExercise(d.name); break;
+    case 'addcustom': {
+      const n = $('#newex').value.trim();
+      if (!n) break;
+      (db.custom[s.type] = db.custom[s.type] || []);
+      if (!exercisesFor(s.type).includes(n)) db.custom[s.type].push(n);
+      addExercise(n); break; }
+    case 'delex':
+      if (confirm('¿Quitar este ejercicio?')) { s.exercises.splice(+d.ei, 1); save(); render(); } break;
+    case 'addset': {
+      const e = s.exercises[+d.ei], l = e.sets[e.sets.length - 1] || { w: 0, r: 0 };
+      e.sets.push({ w: l.w, r: l.r }); save(); render(); break; }
+    case 'delset': s.exercises[+d.ei].sets.splice(+d.si, 1); save(); render(); break;
+    case 'delsession':
+      if (confirm('¿Borrar este entreno entero?')) { db.sessions = db.sessions.filter(x => x.id !== d.id); save(); currentId = null; render(); } break;
+    case 'export': {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+      a.download = `gymlog-${today()}.json`; a.click(); break; }
+    case 'import': $('#file').click(); break;
+    case 'synccfg': {
+      const repo = $('#syncrepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, ''), token = $('#synctoken').value.trim();
+      if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) { setMsg('Escribe repositorio (usuario/repo) y token'); break; }
+      sync = { repo, token }; localStorage.setItem(SKEY, JSON.stringify(sync)); render(); runSync(); break; }
+    case 'syncnow': runSync(); break;
+    case 'syncoff':
+      if (confirm('¿Desconectar? Tus datos siguen en el móvil y en GitHub.')) { sync = null; localStorage.removeItem(SKEY); syncMsg = ''; render(); } break;
+  }
+});
+
+document.addEventListener('input', ev => {
+  const i = ev.target;
+  if (!i.dataset.f) return;
+  const s = sessionById(currentId);
+  s.exercises[+i.dataset.ei].sets[+i.dataset.si][i.dataset.f] = num(i.value);
+  save();
+});
+
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.act === 'progsel') { progEx = t.value; render(); }
+  if (t.id === 'file' && t.files[0]) {
+    t.files[0].text().then(txt => {
+      try {
+        const data = JSON.parse(txt);
+        if (!Array.isArray(data.sessions)) throw 0;
+        if (!confirm(`Esto reemplazará tus datos actuales por ${data.sessions.length} entrenos. ¿Continuar?`)) return;
+        db = { sessions: data.sessions, custom: data.custom || {}, deleted: data.deleted || {} };
+        takeSnap(); db.sessions.forEach(s => s.u = Date.now());
+        save(); currentId = null; render();
+      } catch { alert('Archivo no válido'); }
+    });
+  }
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+if (sync) runSync();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sync) runSync(); });
