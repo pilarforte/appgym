@@ -18,7 +18,8 @@ const TYPE_ICONS = {
   abdominales: '<rect x="12" y="6" width="10" height="10" rx="3"/><rect x="26" y="6" width="10" height="10" rx="3"/><rect x="12" y="19" width="10" height="10" rx="3"/><rect x="26" y="19" width="10" height="10" rx="3"/><rect x="12" y="32" width="10" height="10" rx="3"/><rect x="26" y="32" width="10" height="10" rx="3"/>',
   cardio: '<path d="M3 26h10l5-12 7 22 5-14 3 4h12"/>',
 };
-const typeIcon = (k, small) => `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
+const IMG_ICONS = ['piernas', 'espalda', 'pecho', 'abdominales']; // el resto usa los SVG de arriba
+const typeIcon = (k, small) => IMG_ICONS.includes(k) ? `<img class="ti${small ? ' sm' : ''}" src="img/ti-${k}.png" alt="" draggable="false">` : `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
 const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
 let db = load();
