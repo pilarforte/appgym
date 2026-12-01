@@ -164,7 +164,18 @@ function render() {
   const app = $('#app');
   if (tab === 'train') app.innerHTML = currentId && sessionById(currentId) ? viewSession() : viewHome();
   else if (tab === 'progress') app.innerHTML = viewProgress();
-  else app.innerHTML = viewSettings();
+  else { app.innerHTML = viewSettings(); fillDiag(); }
+}
+
+function fillDiag() {
+  const el = $('#diag'); if (!el) return;
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(p);
+  const cs = getComputedStyle(p), vv = window.visualViewport;
+  const t = $('#tabs').getBoundingClientRect();
+  el.textContent = `Diagnóstico: ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height} · visual ${vv ? Math.round(vv.height) : '-'} · html ${document.documentElement.clientHeight} · margen sup/inf ${cs.paddingTop}/${cs.paddingBottom} · barra termina en ${Math.round(t.bottom)} · instalada ${navigator.standalone ? 'sí' : 'no'}`;
+  p.remove();
 }
 
 /* ===== Vistas ===== */
@@ -265,6 +276,7 @@ function viewSettings() {
   <div class="row"><button class="btn ghost block" data-act="export">⬇︎ Exportar</button>
   <button class="btn ghost block" data-act="import">⬆︎ Importar</button></div>
   <input type="file" id="file" accept="application/json" hidden>
+  <p class="muted" id="diag" style="margin-top:22px;word-break:break-word"></p>
   <h2>Historial</h2>
   ${list.length ? list.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer">
     <div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
