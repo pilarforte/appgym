@@ -174,7 +174,7 @@ function fillDiag() {
   document.body.appendChild(p);
   const cs = getComputedStyle(p), vv = window.visualViewport;
   const t = $('#tabs').getBoundingClientRect();
-  el.textContent = `Diagnóstico: ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height} · visual ${vv ? Math.round(vv.height) : '-'} · html ${document.documentElement.clientHeight} · margen sup/inf ${cs.paddingTop}/${cs.paddingBottom} · barra termina en ${Math.round(t.bottom)} · instalada ${navigator.standalone ? 'sí' : 'no'}`;
+  el.textContent = `Diagnóstico: ventana ${innerWidth}×${innerHeight} · pantalla ${screen.width}×${screen.height} · visual ${vv ? Math.round(vv.height) : '-'} · html ${document.documentElement.clientHeight} · margen sup/inf ${cs.paddingTop}/${cs.paddingBottom} · barra termina en ${Math.round(t.bottom)} · body ${Math.round(document.body.getBoundingClientRect().height)} · instalada ${navigator.standalone ? 'sí' : 'no'}`;
   p.remove();
 }
 
@@ -404,6 +404,21 @@ document.addEventListener('change', ev => {
     });
   }
 });
+
+/* iPhone, app instalada: la ventana de la web mide menos que la pantalla (falta el margen superior),
+   así que estiramos la página a la altura real de la pantalla. */
+function fitBody() {
+  if (!navigator.standalone) return;
+  const portrait = innerHeight >= innerWidth;
+  const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  document.body.style.bottom = 'auto';
+  document.body.style.height = Math.max(innerHeight, sh) + 'px';
+  fillDiag();
+}
+fitBody();
+addEventListener('resize', fitBody);
+addEventListener('orientationchange', () => setTimeout(fitBody, 300));
+addEventListener('pageshow', fitBody);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
