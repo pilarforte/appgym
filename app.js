@@ -1,12 +1,12 @@
 'use strict';
 /* ===== Datos ===== */
 const TYPES = {
-  piernas: { label: 'Piernas', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
+  abdominales: { label: 'Abdominales', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
   brazos: { label: 'Brazos', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar'] },
+  cardio: { label: 'Cardio', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
   espalda: { label: 'Espalda', ex: ['Dominadas', 'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea baja', 'Peso muerto', 'Face pull', 'Pullover en polea'] },
   pecho: { label: 'Pecho', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones'] },
-  abdominales: { label: 'Abdominales', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
-  cardio: { label: 'Cardio', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
+  piernas: { label: 'Piernas', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
 };
 const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>';
 // Iconos de línea para cada tipo de entreno
@@ -18,8 +18,8 @@ const TYPE_ICONS = {
   abdominales: '<rect x="12" y="6" width="10" height="10" rx="3"/><rect x="26" y="6" width="10" height="10" rx="3"/><rect x="12" y="19" width="10" height="10" rx="3"/><rect x="26" y="19" width="10" height="10" rx="3"/><rect x="12" y="32" width="10" height="10" rx="3"/><rect x="26" y="32" width="10" height="10" rx="3"/>',
   cardio: '<path d="M3 26h10l5-12 7 22 5-14 3 4h12"/>',
 };
-const IMG_ICONS = ['piernas', 'espalda', 'pecho', 'abdominales']; // el resto usa los SVG de arriba
-const typeIcon = (k, small) => IMG_ICONS.includes(k) ? `<img class="ti${small ? ' sm' : ''}" src="img/ti-${k}.png" alt="" draggable="false">` : `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
+const IMG_ICONS = ['abdominales', 'brazos', 'espalda', 'pecho', 'piernas']; // el resto usa los SVG de arriba
+const typeIcon = (k, small) => IMG_ICONS.includes(k) ? `<img class="ti${small ? ' sm' : ''}" src="img/ti-${k}.png" alt="" draggable="false">` : `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
 const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
 let db = load();
