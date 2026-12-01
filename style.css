@@ -118,10 +118,10 @@ input.txt{text-align:left;padding-right:12px}
 
 #sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10;display:flex;align-items:flex-end}
 #sheet[hidden]{display:none}
-#sheet .panel{background:var(--bg);width:100%;max-height:calc(100% - 12px);display:flex;flex-direction:column;overflow:hidden;border-radius:20px 20px 0 0;max-width:560px;margin:0 auto}
+#sheet .panel{background:var(--bg);width:100%;max-height:calc(100% - env(safe-area-inset-top) - 16px);display:flex;flex-direction:column;overflow:hidden;border-radius:20px 20px 0 0;max-width:560px;margin:0 auto}
 /* cabecera fija con la X siempre visible; solo se desplaza el contenido */
-.sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 6px 6px 16px}
-.sheet-head .close{font-size:22px;padding:10px 14px}
+.sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;padding:22px 8px 8px 16px}
+.sheet-head .close{font-size:22px;line-height:1;padding:10px 14px;color:var(--text);opacity:1;margin-top:4px}
 .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
 
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
