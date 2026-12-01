@@ -1,6 +1,6 @@
 :root{
   --bg:#0f1115;--card:#1a1d24;--card2:#242830;--text:#f2f4f8;--muted:#8b93a1;
-  --accent:#ff6b35;--tone:#ff6b35;--accent-soft:rgba(255,107,53,.2);--ok:#34c98e;--danger:#ff5c5c;--r:16px;
+  --accent:#ff6b35;--tone:#ff6b35;--accent-soft:rgba(255,107,53,.2);--ok:#34c98e;--danger:#ff5c5c;--r:16px;--bar-h:74px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
@@ -15,10 +15,10 @@ h2{font-size:18px;margin:20px 0 10px}
 .muted{color:var(--muted);font-size:14px}
 
 /* Ondas naranjas animadas en la parte inferior */
-.waves{position:absolute;left:0;right:0;bottom:0;height:calc(178px + env(safe-area-inset-bottom));overflow:hidden;pointer-events:none;z-index:0}
+.waves{position:absolute;left:0;right:0;bottom:0;height:calc(120px + var(--bar-h) + env(safe-area-inset-bottom));overflow:hidden;pointer-events:none;z-index:0}
 /* la capa de debajo continúa las ondas por detrás de la barra translúcida */
-.waves::after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));background:var(--tone);opacity:.77}
-.wave{position:absolute;left:0;bottom:calc(58px + env(safe-area-inset-bottom));width:200%;height:120px;fill:var(--tone);animation:drift 28s linear infinite;will-change:transform}
+.waves::after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(var(--bar-h) + env(safe-area-inset-bottom));background:var(--tone);opacity:.77}
+.wave{position:absolute;left:0;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom));width:200%;height:120px;fill:var(--tone);animation:drift 28s linear infinite;will-change:transform}
 .w1{opacity:.22;height:120px}
 .w2{opacity:.35;height:86px;animation-duration:20s;animation-direction:reverse}
 .w3{opacity:.55;height:55px;animation-duration:14s}
@@ -43,10 +43,10 @@ h2{font-size:18px;margin:20px 0 10px}
 
 #tabs{z-index:2;flex:none;position:relative;display:flex;background:rgba(15,17,21,.55);
   -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding-bottom:env(safe-area-inset-bottom)}
-#tabs button{flex:1;background:none;border:0;color:rgba(255,255,255,.75);text-shadow:0 1px 3px rgba(0,0,0,.45);padding:10px 0 8px;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:2px}
-#tabs button span{font-size:11px}
+#tabs button{flex:1;background:none;border:0;color:rgba(255,255,255,.75);text-shadow:0 1px 3px rgba(0,0,0,.45);height:var(--bar-h);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#tabs button span{font-size:13px}
 #tabs button.on{color:#fff}
-#tabs .nav-ic{width:26px;height:26px;background:currentColor;margin:0}
+#tabs .nav-ic{width:34px;height:34px;background:currentColor;margin:0}
 
 button{font:inherit;color:inherit;cursor:pointer}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
