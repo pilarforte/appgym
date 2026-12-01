@@ -277,10 +277,10 @@ function openPicker() {
   const s = sessionById(currentId), used = new Set(s.exercises.map(e => e.name));
   const sh = $('#sheet');
   sh.hidden = false;
-  sh.innerHTML = `<div class="panel"><div class="row between"><h2 style="margin:0">Añadir ejercicio</h2><button class="icon" data-act="closesheet">✕</button></div>
-    ${pickerCarousel(exercisesFor(s.type).filter(n => !used.has(n)))}
+  sh.innerHTML = `<div class="panel"><div class="sheet-head"><h2 style="margin:0">Añadir ejercicio</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body">${pickerCarousel(exercisesFor(s.type).filter(n => !used.has(n)))}
     <h2>Otro ejercicio</h2>
-    <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div>`;
+    <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div></div>`;
 }
 // Imagen de cada ejercicio. Por ahora una de prueba para todos; aquí se pondrán las fotos reales.
 const exImg = name => 'img/prueba.svg';
@@ -317,6 +317,7 @@ function addExercise(name) {
 
 /* ===== Eventos ===== */
 document.addEventListener('click', ev => {
+  if (ev.target.id === 'sheet') { closeSheet(); return; }
   const tb = ev.target.closest('#tabs button');
   if (tb) { tab = tb.dataset.tab; render(); $('#app').scrollTop = 0; return; }
   const el = ev.target.closest('[data-act]');
