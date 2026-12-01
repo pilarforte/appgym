@@ -287,11 +287,13 @@ const exImg = name => 'img/prueba.svg';
 
 function pickerCarousel(names) {
   if (!names.length) return '<p class="muted">Ya has añadido todos los ejercicios de la lista.</p>';
-  return `<div class="carousel" data-total="${names.length}">${names.map(n => `<div class="slide">
+  const pages = [];
+  for (let i = 0; i < names.length; i += 4) pages.push(names.slice(i, i + 4));
+  return `<div class="carousel" data-total="${pages.length}">${pages.map(p => `<div class="slide"><div class="pgrid">${p.map(n => `<div class="pitem">
       <img src="${exImg(n)}" alt="" loading="lazy" draggable="false">
       <div class="slide-name">${esc(n)}</div>
-      <button class="btn block" data-act="addex" data-name="${esc(n)}">Añadir</button></div>`).join('')}</div>
-    <div class="counter" id="counter">1 / ${names.length}</div>`;
+      <button class="btn block" data-act="addex" data-name="${esc(n)}">Añadir</button></div>`).join('')}</div></div>`).join('')}</div>
+    ${pages.length > 1 ? `<div class="counter" id="counter">1 / ${pages.length}</div>` : ''}`;
 }
 document.addEventListener('scroll', ev => {
   const c = ev.target.classList && ev.target.classList.contains('carousel') ? ev.target : null;
