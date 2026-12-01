@@ -70,10 +70,10 @@ h1 .ti.sm{width:30px;height:30px;vertical-align:-5px}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal-grid.wk{margin-bottom:4px}
 .cal-grid.wk span{text-align:center;color:var(--muted);font-size:12px}
-.day{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:transparent;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:6px 0 0}
+.day{position:relative;aspect-ratio:1/1.18;border:0;border-radius:12px;background:transparent;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;padding:7px 0 1px}
 .dn{font-size:13px;line-height:1}
-.dicons{display:flex;gap:2px;align-items:center;justify-content:center;margin-top:auto;margin-bottom:4px}
-.dicons .ti{width:19px;height:19px;margin:0;vertical-align:0}
+.dicons{flex:1;width:100%;min-height:0;display:flex;gap:2px;align-items:center;justify-content:center}
+.dicons .ti{width:min(42%,30px);height:auto;aspect-ratio:1/1;margin:0;vertical-align:0}
 .day.sel .mi{background:#fff}
 .day.sel .ti{color:#fff}
 .day.has{background:var(--accent-soft);font-weight:700}
