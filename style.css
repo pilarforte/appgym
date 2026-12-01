@@ -15,11 +15,13 @@ h2{font-size:18px;margin:20px 0 10px}
 .muted{color:var(--muted);font-size:14px}
 
 /* Ondas naranjas animadas en la parte inferior */
-.waves{position:absolute;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));height:120px;overflow:hidden;pointer-events:none;z-index:0}
-.wave{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--tone);animation:drift 14s linear infinite;will-change:transform}
-.w1{opacity:.22;height:100%}
-.w2{opacity:.35;height:72%;animation-duration:10s;animation-direction:reverse}
-.w3{opacity:.55;height:46%;animation-duration:7s}
+.waves{position:absolute;left:0;right:0;bottom:0;height:calc(178px + env(safe-area-inset-bottom));overflow:hidden;pointer-events:none;z-index:0}
+/* la capa de debajo continúa las ondas por detrás de la barra translúcida */
+.waves::after{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));background:var(--tone);opacity:.77}
+.wave{position:absolute;left:0;bottom:calc(58px + env(safe-area-inset-bottom));width:200%;height:120px;fill:var(--tone);animation:drift 28s linear infinite;will-change:transform}
+.w1{opacity:.22;height:120px}
+.w2{opacity:.35;height:86px;animation-duration:20s;animation-direction:reverse}
+.w3{opacity:.55;height:55px;animation-duration:14s}
 @keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 #app{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.wave{animation:none}}
@@ -39,11 +41,11 @@ h2{font-size:18px;margin:20px 0 10px}
 .ex-info{flex:1;min-width:0}
 .ex-info .hint{margin:2px 0 0}
 
-#tabs{z-index:2;flex:none;position:relative;display:flex;background:rgba(18,20,26,.94);
-  backdrop-filter:blur(12px);border-top:1px solid #2c313b;padding-bottom:env(safe-area-inset-bottom)}
-#tabs button{flex:1;background:none;border:0;color:var(--muted);padding:10px 0 8px;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs{z-index:2;flex:none;position:relative;display:flex;background:rgba(15,17,21,.55);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.1);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex:1;background:none;border:0;color:rgba(255,255,255,.75);text-shadow:0 1px 3px rgba(0,0,0,.45);padding:10px 0 8px;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button span{font-size:11px}
-#tabs button.on{color:var(--tone)}
+#tabs button.on{color:#fff}
 #tabs .nav-ic{width:26px;height:26px;background:currentColor;margin:0}
 
 button{font:inherit;color:inherit;cursor:pointer}
