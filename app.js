@@ -8,7 +8,7 @@ const TYPES = {
   abdominales: { label: 'Abdominales', emoji: '🔥', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
   cardio: { label: 'Cardio', emoji: '🏃', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
 };
-const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.3h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7"/><path d="M10 11v6M14 11v6"/></svg>';
+const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>';
 const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
 let db = load();
@@ -134,8 +134,10 @@ function viewSession() {
   const cards = s.exercises.map((e, ei) => {
     const last = lastTime(e.name, s.id);
     return `<div class="card">
-      <div class="row between"><div class="ex-name">${esc(e.name)}</div><button class="icon" data-act="delex" data-ei="${ei}" aria-label="Quitar ejercicio">${ICON_TRASH}</button></div>
-      <div class="hint">${last ? `Última vez (${esc(fmtDate(last.date))}): ${last.sets.map(x => setTxt(x, s.type)).join(', ')}` : 'Primera vez 🎉'}</div>
+      <div class="ex-head"><img class="ex-img" src="${exImg(e.name)}" alt="" draggable="false">
+        <div class="ex-info"><div class="ex-name">${esc(e.name)}</div>
+        ${last ? `<div class="hint">Última vez (${esc(fmtDate(last.date))}): ${last.sets.map(x => setTxt(x, s.type)).join(', ')}</div>` : ''}</div>
+        <button class="icon del" data-act="delex" data-ei="${ei}" aria-label="Quitar ejercicio">${ICON_TRASH}</button></div>
       ${e.sets.map((st, si) => `<div class="set"><span class="n">${si + 1}</span>
         <label><input type="text" inputmode="decimal" value="${st.w || ''}" placeholder="0" data-f="w" data-ei="${ei}" data-si="${si}"><em>${u1}</em></label>
         <label><input type="text" inputmode="decimal" value="${st.r || ''}" placeholder="0" data-f="r" data-ei="${ei}" data-si="${si}"><em>${u2}</em></label>

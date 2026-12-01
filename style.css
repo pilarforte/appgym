@@ -31,7 +31,11 @@ h2{font-size:18px;margin:20px 0 10px}
 #sheet .panel{animation:sheetUp .28s ease both}
 @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .icon svg{display:block}
-.icon:active{color:var(--danger)}
+.icon.del{color:var(--danger)}
+.ex-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ex-img{width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--card2);flex:none;user-select:none;-webkit-user-select:none}
+.ex-info{flex:1;min-width:0}
+.ex-info .hint{margin:2px 0 0}
 
 #tabs{z-index:2;position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(15,17,21,.55);
   backdrop-filter:blur(12px);border-top:1px solid #2c313b;padding-bottom:env(safe-area-inset-bottom)}
