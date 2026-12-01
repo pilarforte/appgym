@@ -1,6 +1,6 @@
 :root{
   --bg:#0f1115;--card:#1a1d24;--card2:#242830;--text:#f2f4f8;--muted:#8b93a1;
-  --accent:#ff6b35;--tone:#ff6b35;--ok:#34c98e;--danger:#ff5c5c;--r:16px;
+  --accent:#ff6b35;--tone:#ff6b35;--accent-soft:rgba(255,107,53,.2);--ok:#34c98e;--danger:#ff5c5c;--r:16px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
@@ -69,7 +69,7 @@ h1 .ti.sm{width:30px;height:30px;vertical-align:-5px}
 .cal-grid.wk{margin-bottom:4px}
 .cal-grid.wk span{text-align:center;color:var(--muted);font-size:12px}
 .day{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:transparent;font-size:15px;display:flex;align-items:center;justify-content:center}
-.day.has{background:rgba(255,107,53,.2);font-weight:700}
+.day.has{background:var(--accent-soft);font-weight:700}
 .day.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .day.sel{background:var(--accent);color:#fff}
 .dots{position:absolute;bottom:4px;left:0;right:0;display:flex;justify-content:center;gap:3px}

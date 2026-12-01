@@ -23,7 +23,11 @@ const typeIcon = (k, small) => IMG_ICONS.includes(k) ? `<span class="ti mi${smal
 const TONES = [{ n: 'Naranja', c: '#ff6b35' }, { n: 'Azul', c: '#3b9dff' }, { n: 'Verde', c: '#34c98e' }, { n: 'Rosa', c: '#ff4f8b' }, { n: 'Morado', c: '#a374ff' }];
 let tone = localStorage.getItem('gymlog.tone');
 if (!TONES.some(t => t.c === tone)) tone = TONES[0].c;
-const applyTone = () => document.documentElement.style.setProperty('--tone', tone);
+const applyTone = () => {
+  const st = document.documentElement.style, n = parseInt(tone.slice(1), 16);
+  st.setProperty('--tone', tone); st.setProperty('--accent', tone);
+  st.setProperty('--accent-soft', `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},.2)`);
+};
 applyTone();
 const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
@@ -234,8 +238,8 @@ function chart(pts, unit) {
   const line = pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ');
   const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#2c313b"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" fill="#8b93a1" font-size="11">${Math.round(v * 10) / 10}</text>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">${ticks}
-    <polyline points="${line}" fill="none" stroke="#ff6b35" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#ff6b35"/>`).join('')}
+    <polyline points="${line}" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:var(--accent)"/>`).join('')}
     <text x="${P.l}" y="${H - 6}" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[0].date))}</text>
     <text x="${W - P.r}" y="${H - 6}" text-anchor="end" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[pts.length - 1].date))}</text></svg>`;
 }
