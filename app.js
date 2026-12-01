@@ -1,14 +1,24 @@
 'use strict';
 /* ===== Datos ===== */
 const TYPES = {
-  piernas: { label: 'Piernas', emoji: '🦵', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
-  brazos: { label: 'Brazos', emoji: '💪', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar'] },
-  espalda: { label: 'Espalda', emoji: '🔙', ex: ['Dominadas', 'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea baja', 'Peso muerto', 'Face pull', 'Pullover en polea'] },
-  pecho: { label: 'Pecho', emoji: '🫁', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones'] },
-  abdominales: { label: 'Abdominales', emoji: '🔥', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
-  cardio: { label: 'Cardio', emoji: '🏃', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
+  piernas: { label: 'Piernas', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
+  brazos: { label: 'Brazos', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar'] },
+  espalda: { label: 'Espalda', ex: ['Dominadas', 'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea baja', 'Peso muerto', 'Face pull', 'Pullover en polea'] },
+  pecho: { label: 'Pecho', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones'] },
+  abdominales: { label: 'Abdominales', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
+  cardio: { label: 'Cardio', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
 };
 const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>';
+// Iconos de línea para cada tipo de entreno
+const TYPE_ICONS = {
+  piernas: '<circle cx="9" cy="24" r="7"/><circle cx="39" cy="24" r="7"/><path d="M16 24h16M9 20v8M39 20v8"/>',
+  brazos: '<path d="M14 15v18M34 15v18M8 19v10M40 19v10M14 24h20"/>',
+  espalda: '<path d="M6 9h36M12 9l12 30L36 9"/><path d="M24 14v25"/>',
+  pecho: '<path d="M6 13h36M10 8v10M38 8v10M12 28h24M16 28v10M32 28v10"/>',
+  abdominales: '<rect x="12" y="6" width="10" height="10" rx="3"/><rect x="26" y="6" width="10" height="10" rx="3"/><rect x="12" y="19" width="10" height="10" rx="3"/><rect x="26" y="19" width="10" height="10" rx="3"/><rect x="12" y="32" width="10" height="10" rx="3"/><rect x="26" y="32" width="10" height="10" rx="3"/>',
+  cardio: '<path d="M3 26h10l5-12 7 22 5-14 3 4h12"/>',
+};
+const typeIcon = (k, small) => `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
 const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
 let db = load();
@@ -111,6 +121,33 @@ const e1rm = s => s.r > 0 ? s.w * (1 + s.r / 30) : 0;
 
 /* ===== Estado de la UI ===== */
 let tab = 'train', currentId = null, progEx = null;
+const _now = new Date();
+let cal = { y: _now.getFullYear(), m: _now.getMonth(), sel: today() };
+
+function viewCalendar() {
+  const pad = n => String(n).padStart(2, '0'), ym = `${cal.y}-${pad(cal.m + 1)}`;
+  const lead = (new Date(cal.y, cal.m, 1).getDay() + 6) % 7, days = new Date(cal.y, cal.m + 1, 0).getDate();
+  const byDay = {};
+  db.sessions.filter(s => s.exercises.length).forEach(s => (byDay[s.date] = byDay[s.date] || []).push(s));
+  const t = today();
+  let cells = '<span></span>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const iso = `${ym}-${pad(d)}`, l = byDay[iso];
+    cells += `<button class="day${l ? ' has' : ''}${iso === t ? ' today' : ''}${iso === cal.sel ? ' sel' : ''}" data-act="calday" data-date="${iso}">${d}${l ? `<i class="dots">${l.slice(0, 3).map(() => '<b></b>').join('')}</i>` : ''}</button>`;
+  }
+  const month = Object.keys(byDay).filter(k => k.startsWith(ym)).length;
+  const sel = (byDay[cal.sel] || []);
+  return `<div class="card cal">
+    <div class="cal-head"><button class="icon" data-act="calprev" aria-label="Mes anterior">‹</button>
+      <div class="cal-title"><b>${esc(new Date(cal.y, cal.m, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</b><span class="muted">${month} día${month === 1 ? '' : 's'} entrenado${month === 1 ? '' : 's'}</span></div>
+      <button class="icon" data-act="calnext" aria-label="Mes siguiente">›</button></div>
+    <div class="cal-grid wk">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
+    <div class="cal-grid">${cells}</div></div>
+  ${cal.sel ? `<div class="muted" style="margin:0 2px 8px">${esc(fmtDate(cal.sel, true))}</div>
+  ${sel.length ? sel.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer"><div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">Ver ›</span></div>
+    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
+    : '<div class="card muted" style="text-align:center">Sin entreno este día</div>'}` : ''}`;
+}
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -125,8 +162,8 @@ function viewHome() {
   const t = today();
   const todays = db.sessions.filter(s => s.date === t);
   return `<h1>¿Qué entrenas hoy?</h1><p class="sub">${esc(fmtDate(t, true))}</p>
-  <div class="grid">${Object.entries(TYPES).map(([k, v]) => `<button class="type" data-act="start" data-type="${k}"><i>${v.emoji}</i>${v.label}</button>`).join('')}</div>
-  ${todays.length ? `<h2>Hoy</h2>${todays.map(s => `<div class="card row between" data-act="open" data-id="${s.id}" style="cursor:pointer"><div><b>${TYPES[s.type].emoji} ${TYPES[s.type].label}</b><div class="muted">${s.exercises.length} ejercicio(s)</div></div><span class="muted">Continuar ›</span></div>`).join('')}` : ''}`;
+  <div class="grid">${Object.entries(TYPES).map(([k, v]) => `<button class="type" data-act="start" data-type="${k}">${typeIcon(k)}${v.label}</button>`).join('')}</div>
+  ${todays.length ? `<h2>Hoy</h2>${todays.map(s => `<div class="card row between" data-act="open" data-id="${s.id}" style="cursor:pointer"><div><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><div class="muted">${s.exercises.length} ejercicio(s)</div></div><span class="muted">Continuar ›</span></div>`).join('')}` : ''}`;
 }
 
 function viewSession() {
@@ -145,7 +182,7 @@ function viewSession() {
       <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button></div>`;
   }).join('');
   return `<button class="back" data-act="home">‹ Volver</button>
-  <h1>${TYPES[s.type].emoji} ${TYPES[s.type].label}</h1><p class="sub">${esc(fmtDate(s.date, true))}</p>
+  <h1>${typeIcon(s.type, true)} ${TYPES[s.type].label}</h1><p class="sub">${esc(fmtDate(s.date, true))}</p>
   ${cards || '<div class="empty">Añade tu primer ejercicio</div>'}
   <button class="btn block" data-act="pick">+ Añadir ejercicio</button>
   <p class="muted" style="text-align:center;margin-top:14px">Se guarda automáticamente ✓</p>
@@ -156,7 +193,7 @@ function viewProgress() {
   const names = {};
   db.sessions.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => x.w)) names[e.name] = s.type; }));
   const list = Object.keys(names).sort((a, b) => a.localeCompare(b, 'es'));
-  if (!list.length) return `<h1>Progreso</h1><div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
+  if (!list.length) return `<h1>Progreso</h1>${viewCalendar()}<div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
   if (!progEx || !names[progEx]) progEx = list[0];
   const t = names[progEx], cardio = isCardio(t);
   const pts = db.sessions.filter(s => s.exercises.some(e => e.name === progEx && e.sets.length))
@@ -167,7 +204,8 @@ function viewProgress() {
   const first = pts[0].v, lastV = pts[pts.length - 1].v, diff = lastV - first;
   const allSets = pts.flatMap(p => p.sets);
   const rm = cardio ? 0 : Math.max(0, ...allSets.map(e1rm));
-  return `<h1>Progreso</h1>
+  return `<h1>Progreso</h1>${viewCalendar()}
+  <h2>Evolución por ejercicio</h2>
   <select data-act="progsel">${list.map(n => `<option ${n === progEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
   <div class="stats">
     <div class="stat"><b>${maxV}${unit}</b><span>${cardio ? 'Mejor sesión' : 'Récord'}</span></div>
@@ -200,7 +238,7 @@ function viewHistory() {
   const list = [...db.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   return `<h1>Historial</h1>
   ${list.length ? list.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer">
-    <div class="row between"><b>${TYPES[s.type].emoji} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
+    <div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
     ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
     : '<div class="empty">Sin entrenos todavía.</div>'}
   <h2>Sincronizar con GitHub</h2>
@@ -273,6 +311,9 @@ document.addEventListener('click', ev => {
       let ses = db.sessions.find(x => x.date === today() && x.type === d.type);
       if (!ses) { ses = { id: uid(), date: today(), type: d.type, exercises: [] }; db.sessions.push(ses); save(); }
       currentId = ses.id; tab = 'train'; render(); window.scrollTo(0, 0); break; }
+    case 'calprev': if (--cal.m < 0) { cal.m = 11; cal.y--; } render(); break;
+    case 'calnext': if (++cal.m > 11) { cal.m = 0; cal.y++; } render(); break;
+    case 'calday': cal.sel = cal.sel === d.date ? null : d.date; render(); break;
     case 'open': currentId = d.id; tab = 'train'; render(); window.scrollTo(0, 0); break;
     case 'home':
       if (s && !s.exercises.length) { db.sessions = db.sessions.filter(x => x.id !== s.id); save(); }

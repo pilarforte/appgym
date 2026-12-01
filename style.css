@@ -12,12 +12,11 @@ h2{font-size:18px;margin:20px 0 10px}
 .muted{color:var(--muted);font-size:14px}
 
 /* Ondas naranjas animadas en la parte inferior */
-.waves{position:fixed;left:0;right:0;bottom:0;height:190px;overflow:hidden;pointer-events:none;z-index:0;
-  -webkit-mask-image:linear-gradient(to top,#000 40%,transparent);mask-image:linear-gradient(to top,#000 40%,transparent)}
+.waves{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));height:120px;overflow:hidden;pointer-events:none;z-index:0}
 .wave{position:absolute;left:0;bottom:0;width:200%;height:100%;fill:var(--accent);animation:drift 14s linear infinite;will-change:transform}
-.w1{opacity:.28;height:100%}
-.w2{opacity:.4;height:78%;animation-duration:10s;animation-direction:reverse}
-.w3{opacity:.6;height:56%;animation-duration:7s}
+.w1{opacity:.22;height:100%}
+.w2{opacity:.35;height:72%;animation-duration:10s;animation-direction:reverse}
+.w3{opacity:.55;height:46%;animation-duration:7s}
 @keyframes drift{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 #app{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){.wave{animation:none}}
@@ -37,7 +36,7 @@ h2{font-size:18px;margin:20px 0 10px}
 .ex-info{flex:1;min-width:0}
 .ex-info .hint{margin:2px 0 0}
 
-#tabs{z-index:2;position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(15,17,21,.55);
+#tabs{z-index:2;position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,20,26,.94);
   backdrop-filter:blur(12px);border-top:1px solid #2c313b;padding-bottom:env(safe-area-inset-bottom)}
 #tabs button{flex:1;background:none;border:0;color:var(--muted);padding:10px 0 8px;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:2px}
 #tabs button span{font-size:11px}
@@ -46,7 +45,27 @@ h2{font-size:18px;margin:20px 0 10px}
 button{font:inherit;color:inherit;cursor:pointer}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .type{background:var(--card);border:1px solid #2c313b;border-radius:var(--r);padding:22px 8px;font-size:18px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:6px}
-.type i{font-style:normal;font-size:34px}
+.ti{width:44px;height:44px;color:var(--accent);margin-bottom:4px}
+.ti.sm{width:22px;height:22px;vertical-align:-4px;margin:0 4px 0 0}
+h1 .ti.sm{width:30px;height:30px;vertical-align:-5px}
+
+/* Calendario */
+.cal{padding:12px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head .icon{font-size:28px;line-height:1;padding:2px 14px}
+.cal-title{text-align:center;display:flex;flex-direction:column}
+.cal-title b{font-size:17px}
+.cal-title .muted{font-size:12px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grid.wk{margin-bottom:4px}
+.cal-grid.wk span{text-align:center;color:var(--muted);font-size:12px}
+.day{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:transparent;font-size:15px;display:flex;align-items:center;justify-content:center}
+.day.has{background:rgba(255,107,53,.2);font-weight:700}
+.day.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.day.sel{background:var(--accent);color:#fff}
+.dots{position:absolute;bottom:4px;left:0;right:0;display:flex;justify-content:center;gap:3px}
+.dots b{width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.day.sel .dots b{background:#fff}
 .type:active{transform:scale(.97);background:var(--card2)}
 
 .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px}
