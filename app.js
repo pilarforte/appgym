@@ -19,7 +19,12 @@ const TYPE_ICONS = {
   cardio: '<path d="M3 26h10l5-12 7 22 5-14 3 4h12"/>',
 };
 const IMG_ICONS = ['abdominales', 'brazos', 'espalda', 'pecho', 'piernas']; // el resto usa los SVG de arriba
-const typeIcon = (k, small) => IMG_ICONS.includes(k) ? `<img class="ti${small ? ' sm' : ''}" src="img/ti-${k}.png" alt="" draggable="false">` : `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
+const typeIcon = (k, small) => IMG_ICONS.includes(k) ? `<span class="ti mi${small ? ' sm' : ''}" style="--m:url(img/ti-${k}.png)" aria-hidden="true"></span>` : `<svg class="ti${small ? ' sm' : ''}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TYPE_ICONS[k]}</svg>`;
+const TONES = [{ n: 'Naranja', c: '#ff6b35' }, { n: 'Azul', c: '#3b9dff' }, { n: 'Verde', c: '#34c98e' }, { n: 'Rosa', c: '#ff4f8b' }, { n: 'Morado', c: '#a374ff' }];
+let tone = localStorage.getItem('gymlog.tone');
+if (!TONES.some(t => t.c === tone)) tone = TONES[0].c;
+const applyTone = () => document.documentElement.style.setProperty('--tone', tone);
+applyTone();
 const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
 let db = load();
@@ -155,7 +160,7 @@ function render() {
   const app = $('#app');
   if (tab === 'train') app.innerHTML = currentId && sessionById(currentId) ? viewSession() : viewHome();
   else if (tab === 'progress') app.innerHTML = viewProgress();
-  else app.innerHTML = viewHistory();
+  else app.innerHTML = viewSettings();
 }
 
 /* ===== Vistas ===== */
@@ -235,13 +240,12 @@ function chart(pts, unit) {
     <text x="${W - P.r}" y="${H - 6}" text-anchor="end" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[pts.length - 1].date))}</text></svg>`;
 }
 
-function viewHistory() {
+function viewSettings() {
   const list = [...db.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  return `<h1>Historial</h1>
-  ${list.length ? list.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer">
-    <div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
-    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
-    : '<div class="empty">Sin entrenos todavía.</div>'}
+  return `<h1>Ajustes</h1>
+  <h2 style="margin-top:8px">Apariencia</h2>
+  <div class="card"><div class="muted" style="margin-bottom:12px">Color de las ondas y los iconos</div>
+    <div class="swatches">${TONES.map(t => `<button class="sw${t.c === tone ? ' on' : ''}" data-act="tone" data-c="${t.c}" style="--c:${t.c}" aria-label="${t.n}"></button>`).join('')}</div></div>
   <h2>Sincronizar con GitHub</h2>
   ${sync ? `<div class="card"><div><b>${esc(sync.repo)}</b> <span class="muted">/ ${FILE}</span></div>
     <div class="muted" id="syncmsg" style="margin:6px 0 12px">${esc(syncMsg)}</div>
@@ -256,7 +260,12 @@ function viewHistory() {
   <p class="muted">Exporta un archivo de vez en cuando como respaldo extra.</p>
   <div class="row"><button class="btn ghost block" data-act="export">⬇︎ Exportar</button>
   <button class="btn ghost block" data-act="import">⬆︎ Importar</button></div>
-  <input type="file" id="file" accept="application/json" hidden>`;
+  <input type="file" id="file" accept="application/json" hidden>
+  <h2>Historial</h2>
+  ${list.length ? list.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer">
+    <div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
+    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
+    : '<div class="empty">Sin entrenos todavía.</div>'}`;
 }
 
 /* ===== Hoja para elegir ejercicio ===== */
@@ -303,7 +312,7 @@ function addExercise(name) {
 /* ===== Eventos ===== */
 document.addEventListener('click', ev => {
   const tb = ev.target.closest('#tabs button');
-  if (tb) { tab = tb.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (tb) { tab = tb.dataset.tab; render(); $('#app').scrollTop = 0; return; }
   const el = ev.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const d = el.dataset, s = currentId && sessionById(currentId);
@@ -311,11 +320,12 @@ document.addEventListener('click', ev => {
     case 'start': {
       let ses = db.sessions.find(x => x.date === today() && x.type === d.type);
       if (!ses) { ses = { id: uid(), date: today(), type: d.type, exercises: [] }; db.sessions.push(ses); save(); }
-      currentId = ses.id; tab = 'train'; render(); window.scrollTo(0, 0); break; }
+      currentId = ses.id; tab = 'train'; render(); $('#app').scrollTop = 0; break; }
+    case 'tone': tone = d.c; localStorage.setItem('gymlog.tone', tone); applyTone(); render(); break;
     case 'calprev': if (--cal.m < 0) { cal.m = 11; cal.y--; } render(); break;
     case 'calnext': if (++cal.m > 11) { cal.m = 0; cal.y++; } render(); break;
     case 'calday': cal.sel = cal.sel === d.date ? null : d.date; render(); break;
-    case 'open': currentId = d.id; tab = 'train'; render(); window.scrollTo(0, 0); break;
+    case 'open': currentId = d.id; tab = 'train'; render(); $('#app').scrollTop = 0; break;
     case 'home':
       if (s && !s.exercises.length) { db.sessions = db.sessions.filter(x => x.id !== s.id); save(); }
       currentId = null; render(); break;
