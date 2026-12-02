@@ -1,12 +1,12 @@
 'use strict';
 /* ===== Datos ===== */
 const TYPES = {
-  abdominales: { label: 'Abdominales', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
-  brazos: { label: 'Brazos', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar', 'Curl predicador', 'Tríceps a una mano en polea', 'Fondos en máquina'] },
-  cardio: { label: 'Cardio', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
-  espalda: { label: 'Espalda', ex: ['Dominadas', 'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea baja', 'Peso muerto', 'Face pull', 'Pullover en polea', 'Dominadas asistidas', 'Remo en máquina'] },
-  pecho: { label: 'Pecho', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea', 'Fondos en máquina'] },
-  piernas: { label: 'Piernas', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
+  abdominales: { label: 'Abdominales', ex: [] },
+  brazos: { label: 'Brazos', ex: ['Curl martillo', 'Curl en polea', 'Extensión de tríceps en polea', 'Curl predicador', 'Tríceps a una mano en polea', 'Fondos en máquina'] },
+  cardio: { label: 'Cardio', cardio: true, ex: [] },
+  espalda: { label: 'Espalda', ex: ['Jalón al pecho', 'Remo en polea baja', 'Pullover en polea', 'Dominadas asistidas', 'Remo en máquina'] },
+  pecho: { label: 'Pecho', ex: ['Press en máquina', 'Aperturas', 'Cruces en polea', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea', 'Fondos en máquina'] },
+  piernas: { label: 'Piernas', ex: [] },
 };
 const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>';
 // Iconos de línea para cada tipo de entreno
@@ -290,7 +290,7 @@ const slug = n => n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').repla
 const exImg = name => EX_PHOTOS.has(slug(name)) ? `img/ejercicios/${slug(name)}.jpg` : 'img/prueba.svg';
 
 function pickerCarousel(names) {
-  if (!names.length) return '<p class="muted">Ya has añadido todos los ejercicios de la lista.</p>';
+  if (!names.length) return '<p class="muted">No quedan ejercicios en la lista. Añade uno abajo en «Otro ejercicio».</p>';
   const pages = [];
   for (let i = 0; i < names.length; i += 4) pages.push(names.slice(i, i + 4));
   return `<div class="carousel" data-total="${pages.length}">${pages.map(p => `<div class="slide"><div class="pgrid">${p.map(n => `<div class="pitem">
