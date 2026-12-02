@@ -111,8 +111,13 @@ const fmtDate = (iso, long) => new Date(iso + 'T12:00:00').toLocaleDateString('e
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; };
 const isCardio = t => !!TYPES[t].cardio;
-const units = t => isCardio(t) ? ['min', 'km'] : ['kg', 'reps'];
-const setTxt = (s, t) => isCardio(t) ? `${s.w}min${s.r ? ' · ' + s.r + 'km' : ''}` : `${s.w}kg×${s.r}`;
+// Ejercicios sin peso: solo repeticiones ('reps') o solo tiempo ('time', en segundos)
+const NOWEIGHT = { 'Crunch con giro': 'reps', 'Toques de talón alternos': 'reps', 'Elevación de piernas en silla romana': 'reps',
+  'Abdominales en banco declinado': 'reps', 'Plancha': 'time', 'Curl femoral con fitball': 'reps' };
+const mode = (n, t) => isCardio(t) ? 'cardio' : NOWEIGHT[n] || 'kg';
+const units = (n, t) => ({ cardio: ['min', 'km'], reps: [null, 'reps'], time: [null, 'seg'], kg: ['kg', 'reps'] })[mode(n, t)];
+const setTxt = (s, t, n) => { const m = mode(n, t);
+  return m === 'cardio' ? `${s.w}min${s.r ? ' · ' + s.r + 'km' : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? `${s.r}s` : `${s.w}kg×${s.r}`; };
 const exercisesFor = t => [...new Set([...TYPES[t].ex, ...(db.custom[t] || [])])];
 const sessionById = id => db.sessions.find(s => s.id === id);
 
@@ -128,7 +133,8 @@ function lastTime(name, beforeId) {
   }
   return null;
 }
-const best = (sets, t) => isCardio(t) ? sets.reduce((a, s) => a + s.w, 0) : Math.max(0, ...sets.map(s => s.w));
+const best = (sets, t, n) => { const m = mode(n, t);
+  return m === 'cardio' ? sets.reduce((a, s) => a + s.w, 0) : m === 'kg' ? Math.max(0, ...sets.map(s => s.w)) : Math.max(0, ...sets.map(s => s.r)); };
 const e1rm = s => s.r > 0 ? s.w * (1 + s.r / 30) : 0;
 
 /* ===== Estado de la UI ===== */
@@ -157,7 +163,7 @@ function viewCalendar() {
     <div class="cal-grid">${cells}</div></div>
   ${cal.sel ? `<div class="muted" style="margin:0 2px 8px">${esc(fmtDate(cal.sel, true))}</div>
   ${sel.length ? sel.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer"><div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">Ver ›</span></div>
-    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
+    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
     : '<div class="card muted" style="text-align:center">Sin entreno este día</div>'}` : ''}`;
 }
 
@@ -179,16 +185,16 @@ function viewHome() {
 }
 
 function viewSession() {
-  const s = sessionById(currentId), [u1, u2] = units(s.type);
+  const s = sessionById(currentId);
   const cards = s.exercises.map((e, ei) => {
-    const last = lastTime(e.name, s.id);
+    const last = lastTime(e.name, s.id), [u1, u2] = units(e.name, s.type);
     return `<div class="card">
       <div class="ex-head"><img class="ex-img" src="${exImg(e.name)}" alt="" draggable="false">
         <div class="ex-info"><div class="ex-name">${esc(e.name)}</div>
-        ${last ? `<div class="hint">Última vez (${esc(fmtDate(last.date))}): ${last.sets.map(x => setTxt(x, s.type)).join(', ')}</div>` : ''}</div>
+        ${last ? `<div class="hint">Última vez (${esc(fmtDate(last.date))}): ${last.sets.map(x => setTxt(x, s.type, e.name)).join(', ')}</div>` : ''}</div>
         <button class="icon del" data-act="delex" data-ei="${ei}" aria-label="Quitar ejercicio">${ICON_TRASH}</button></div>
-      ${e.sets.map((st, si) => `<div class="set"><span class="n">${si + 1}</span>
-        <label><input type="text" inputmode="decimal" value="${st.w || ''}" placeholder="0" data-f="w" data-ei="${ei}" data-si="${si}"><em>${u1}</em></label>
+      ${e.sets.map((st, si) => `<div class="set${u1 ? '' : ' one'}"><span class="n">${si + 1}</span>
+        ${u1 ? `<label><input type="text" inputmode="decimal" value="${st.w || ''}" placeholder="0" data-f="w" data-ei="${ei}" data-si="${si}"><em>${u1}</em></label>` : ''}
         <label><input type="text" inputmode="decimal" value="${st.r || ''}" placeholder="0" data-f="r" data-ei="${ei}" data-si="${si}"><em>${u2}</em></label>
         <button class="icon" data-act="delset" data-ei="${ei}" data-si="${si}">✕</button></div>`).join('')}
       <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button></div>`;
@@ -203,31 +209,31 @@ function viewSession() {
 
 function viewProgress() {
   const names = {};
-  db.sessions.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => x.w)) names[e.name] = s.type; }));
+  db.sessions.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => x.w || (NOWEIGHT[e.name] && x.r))) names[e.name] = s.type; }));
   const list = Object.keys(names).sort((a, b) => a.localeCompare(b, 'es'));
   if (!list.length) return `<h1>Progreso</h1>${viewCalendar()}<div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
   if (!progEx || !names[progEx]) progEx = list[0];
-  const t = names[progEx], cardio = isCardio(t);
+  const t = names[progEx], cardio = isCardio(t), m = mode(progEx, t), bw = m === 'reps' || m === 'time';
   const pts = db.sessions.filter(s => s.exercises.some(e => e.name === progEx && e.sets.length))
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map(s => { const e = s.exercises.find(x => x.name === progEx); return { date: s.date, v: best(e.sets, t), sets: e.sets }; });
-  const unit = cardio ? 'min' : 'kg';
+    .map(s => { const e = s.exercises.find(x => x.name === progEx); return { date: s.date, v: best(e.sets, t, progEx), sets: e.sets }; });
+  const unit = { cardio: 'min', reps: ' reps', time: 's', kg: 'kg' }[m];
   const maxV = Math.max(...pts.map(p => p.v));
   const first = pts[0].v, lastV = pts[pts.length - 1].v, diff = lastV - first;
   const allSets = pts.flatMap(p => p.sets);
-  const rm = cardio ? 0 : Math.max(0, ...allSets.map(e1rm));
+  const rm = m !== 'kg' ? 0 : Math.max(0, ...allSets.map(e1rm));
   return `<h1>Progreso</h1>${viewCalendar()}
   <h2>Evolución por ejercicio</h2>
   <select data-act="progsel">${list.map(n => `<option ${n === progEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
   <div class="stats">
     <div class="stat"><b>${maxV}${unit}</b><span>${cardio ? 'Mejor sesión' : 'Récord'}</span></div>
     <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${diff > 0 ? '+' : ''}${Math.round(diff * 10) / 10}${unit}</b><span>Desde el inicio</span></div>
-    <div class="stat"><b>${cardio ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio ? 'Sesiones' : '1RM estimado'}</span></div>
+    <div class="stat"><b>${cardio || bw ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio || bw ? 'Sesiones' : '1RM estimado'}</span></div>
   </div>
   ${chart(pts, unit)}
   <h2>Sesiones</h2>
   ${[...pts].reverse().map(p => `<div class="card"><div class="row between"><b>${esc(fmtDate(p.date))}</b><span class="muted">${p.v === maxV ? '<span class="pr">🏆 récord</span>' : ''}</span></div>
-    <div class="muted">${p.sets.map(x => esc(setTxt(x, t))).join(' · ')}</div></div>`).join('')}`;
+    <div class="muted">${p.sets.map(x => esc(setTxt(x, t, progEx))).join(' · ')}</div></div>`).join('')}`;
 }
 
 function chart(pts, unit) {
@@ -270,7 +276,7 @@ function viewSettings() {
   <h2>Historial</h2>
   ${list.length ? list.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer">
     <div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">${esc(fmtDate(s.date, true))}</span></div>
-    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
+    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
     : '<div class="empty">Sin entrenos todavía.</div>'}`;
 }
 
