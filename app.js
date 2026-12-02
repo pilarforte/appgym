@@ -3,7 +3,7 @@
 const TYPES = {
   abdominales: { label: 'Abdominales', ex: ['Crunch con giro', 'Toques de talón alternos', 'Elevación de piernas en silla romana', 'Abdominales en banco declinado', 'Plancha', 'Crunch en máquina'] },
   brazos: { label: 'Brazos', ex: ['Curl martillo', 'Curl en polea', 'Extensión de tríceps en polea', 'Curl predicador', 'Tríceps a una mano en polea', 'Fondos en máquina'] },
-  cardio: { label: 'Cardio', cardio: true, ex: [] },
+  cardio: { label: 'Cardio', cardio: true, ex: ['Caminar en cinta inclinada', 'Correr en cinta', 'Elíptica', 'Bicicleta estática', 'Escaladora'] },
   espalda: { label: 'Espalda', ex: ['Jalón al pecho', 'Remo en polea baja', 'Pullover en polea', 'Dominadas asistidas', 'Remo en máquina'] },
   pecho: { label: 'Pecho', ex: ['Press en máquina', 'Aperturas', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea', 'Fondos en máquina'] },
   piernas: { label: 'Piernas', ex: ['Extensión de cadera a 45°', 'Patada de glúteo en máquina', 'Extensión de cuádriceps', 'Extensión de cuádriceps reclinada', 'Curl femoral tumbado', 'Abductores', 'Aductores', 'Prensa', 'Prensa 45° pies anchos', 'Sentadilla hack', 'Curl femoral con fitball'] },
@@ -291,7 +291,7 @@ function openPicker() {
     <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div></div>`;
 }
 // Imagen de cada ejercicio: img/ejercicios/<nombre-sin-tildes-con-guiones>.jpg; si no hay foto, una de prueba.
-const EX_PHOTOS = new Set(['abdominales-en-banco-declinado', 'abductores', 'aductores', 'aperturas', 'aperturas-en-polea', 'crunch-con-giro', 'crunch-en-maquina', 'curl-en-polea', 'curl-femoral-con-fitball', 'curl-femoral-tumbado', 'curl-martillo', 'curl-predicador', 'dominadas-asistidas', 'elevacion-de-piernas-en-silla-romana', 'extension-de-cadera-a-45', 'extension-de-cuadriceps', 'extension-de-cuadriceps-reclinada', 'extension-de-triceps-en-polea', 'fondos-en-maquina', 'jalon-al-pecho', 'patada-de-gluteo-en-maquina', 'pec-deck', 'plancha', 'prensa', 'prensa-45-pies-anchos', 'press-en-maquina', 'press-en-maquina-tumbado', 'pullover-en-polea', 'remo-en-maquina', 'remo-en-polea-baja', 'sentadilla-hack', 'toques-de-talon-alternos', 'triceps-a-una-mano-en-polea']);
+const EX_PHOTOS = new Set(['abdominales-en-banco-declinado', 'abductores', 'aductores', 'aperturas', 'aperturas-en-polea', 'bicicleta-estatica', 'caminar-en-cinta-inclinada', 'correr-en-cinta', 'crunch-con-giro', 'crunch-en-maquina', 'curl-en-polea', 'curl-femoral-con-fitball', 'curl-femoral-tumbado', 'curl-martillo', 'curl-predicador', 'dominadas-asistidas', 'elevacion-de-piernas-en-silla-romana', 'eliptica', 'escaladora', 'extension-de-cadera-a-45', 'extension-de-cuadriceps', 'extension-de-cuadriceps-reclinada', 'extension-de-triceps-en-polea', 'fondos-en-maquina', 'jalon-al-pecho', 'patada-de-gluteo-en-maquina', 'pec-deck', 'plancha', 'prensa', 'prensa-45-pies-anchos', 'press-en-maquina', 'press-en-maquina-tumbado', 'pullover-en-polea', 'remo-en-maquina', 'remo-en-polea-baja', 'sentadilla-hack', 'toques-de-talon-alternos', 'triceps-a-una-mano-en-polea']);
 const slug = n => n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const exImg = name => EX_PHOTOS.has(slug(name)) ? `img/ejercicios/${slug(name)}.jpg` : 'img/prueba.svg';
 
