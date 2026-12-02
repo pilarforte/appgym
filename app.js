@@ -5,7 +5,7 @@ const TYPES = {
   brazos: { label: 'Brazos', ex: ['Curl martillo', 'Curl en polea', 'Extensión de tríceps en polea', 'Curl predicador', 'Tríceps a una mano en polea', 'Fondos en máquina'] },
   cardio: { label: 'Cardio', cardio: true, ex: [] },
   espalda: { label: 'Espalda', ex: ['Jalón al pecho', 'Remo en polea baja', 'Pullover en polea', 'Dominadas asistidas', 'Remo en máquina'] },
-  pecho: { label: 'Pecho', ex: ['Press en máquina', 'Aperturas', 'Cruces en polea', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea', 'Fondos en máquina'] },
+  pecho: { label: 'Pecho', ex: ['Press en máquina', 'Aperturas', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea', 'Fondos en máquina'] },
   piernas: { label: 'Piernas', ex: [] },
 };
 const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>';
@@ -285,7 +285,7 @@ function openPicker() {
     <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div></div>`;
 }
 // Imagen de cada ejercicio: img/ejercicios/<nombre-sin-tildes-con-guiones>.jpg; si no hay foto, una de prueba.
-const EX_PHOTOS = new Set(['aperturas', 'aperturas-en-polea', 'cruces-en-polea', 'curl-en-polea', 'curl-martillo', 'curl-predicador', 'dominadas-asistidas', 'extension-de-triceps-en-polea', 'fondos-en-maquina', 'jalon-al-pecho', 'pec-deck', 'press-en-maquina', 'press-en-maquina-tumbado', 'pullover-en-polea', 'remo-en-maquina', 'remo-en-polea-baja', 'triceps-a-una-mano-en-polea']);
+const EX_PHOTOS = new Set(['aperturas', 'aperturas-en-polea',  'curl-en-polea', 'curl-martillo', 'curl-predicador', 'dominadas-asistidas', 'extension-de-triceps-en-polea', 'fondos-en-maquina', 'jalon-al-pecho', 'pec-deck', 'press-en-maquina', 'press-en-maquina-tumbado', 'pullover-en-polea', 'remo-en-maquina', 'remo-en-polea-baja', 'triceps-a-una-mano-en-polea']);
 const slug = n => n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const exImg = name => EX_PHOTOS.has(slug(name)) ? `img/ejercicios/${slug(name)}.jpg` : 'img/prueba.svg';
 
