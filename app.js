@@ -2,10 +2,10 @@
 /* ===== Datos ===== */
 const TYPES = {
   abdominales: { label: 'Abdominales', ex: ['Crunch', 'Elevación de piernas', 'Plancha', 'Rueda abdominal', 'Crunch en polea', 'Rotación rusa', 'Plancha lateral'] },
-  brazos: { label: 'Brazos', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar', 'Curl predicador', 'Tríceps con barra en polea', 'Tríceps a una mano en polea', 'Fondos en máquina'] },
+  brazos: { label: 'Brazos', ex: ['Curl de bíceps con barra', 'Curl martillo', 'Curl en polea', 'Press francés', 'Extensión de tríceps en polea', 'Fondos', 'Press cerrado', 'Elevaciones laterales', 'Press militar', 'Curl predicador', 'Tríceps a una mano en polea', 'Fondos en máquina'] },
   cardio: { label: 'Cardio', cardio: true, ex: ['Cinta', 'Bicicleta', 'Elíptica', 'Remo', 'Escaladora', 'Comba', 'Natación'] },
   espalda: { label: 'Espalda', ex: ['Dominadas', 'Jalón al pecho', 'Remo con barra', 'Remo con mancuerna', 'Remo en polea baja', 'Peso muerto', 'Face pull', 'Pullover en polea', 'Dominadas asistidas', 'Remo en máquina'] },
-  pecho: { label: 'Pecho', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea'] },
+  pecho: { label: 'Pecho', ex: ['Press banca', 'Press inclinado con mancuernas', 'Press en máquina', 'Aperturas', 'Cruces en polea', 'Fondos en paralelas', 'Flexiones', 'Press en máquina tumbado', 'Pec deck', 'Aperturas en polea', 'Fondos en máquina'] },
   piernas: { label: 'Piernas', ex: ['Sentadilla', 'Prensa', 'Peso muerto rumano', 'Extensión de cuádriceps', 'Curl femoral', 'Zancadas', 'Hip thrust', 'Gemelos', 'Abductores', 'Aductores'] },
 };
 const ICON_TRASH = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/></svg>';
@@ -285,7 +285,7 @@ function openPicker() {
     <div class="row"><input class="txt" id="newex" placeholder="Nombre del ejercicio" maxlength="40"><button class="btn" data-act="addcustom">Añadir</button></div></div></div>`;
 }
 // Imagen de cada ejercicio: img/ejercicios/<nombre-sin-tildes-con-guiones>.jpg; si no hay foto, una de prueba.
-const EX_PHOTOS = new Set(['aperturas', 'aperturas-en-polea', 'cruces-en-polea', 'curl-en-polea', 'curl-martillo', 'curl-predicador', 'dominadas-asistidas', 'extension-de-triceps-en-polea', 'fondos-en-maquina', 'jalon-al-pecho', 'pec-deck', 'press-en-maquina', 'press-en-maquina-tumbado', 'pullover-en-polea', 'remo-en-maquina', 'remo-en-polea-baja', 'triceps-a-una-mano-en-polea', 'triceps-con-barra-en-polea']);
+const EX_PHOTOS = new Set(['aperturas', 'aperturas-en-polea', 'cruces-en-polea', 'curl-en-polea', 'curl-martillo', 'curl-predicador', 'dominadas-asistidas', 'extension-de-triceps-en-polea', 'fondos-en-maquina', 'jalon-al-pecho', 'pec-deck', 'press-en-maquina', 'press-en-maquina-tumbado', 'pullover-en-polea', 'remo-en-maquina', 'remo-en-polea-baja', 'triceps-a-una-mano-en-polea']);
 const slug = n => n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const exImg = name => EX_PHOTOS.has(slug(name)) ? `img/ejercicios/${slug(name)}.jpg` : 'img/prueba.svg';
 
