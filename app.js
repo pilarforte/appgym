@@ -179,6 +179,7 @@ function viewCalendar() {
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#tabs').style.setProperty('--i', ['train', 'progress', 'settings'].indexOf(tab));
   const app = $('#app');
   if (tab === 'train') app.innerHTML = currentId && sessionById(currentId) ? viewSession() : viewHome();
   else if (tab === 'progress') app.innerHTML = viewProgress();
