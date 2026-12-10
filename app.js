@@ -120,7 +120,7 @@ const NOWEIGHT = { 'Crunch con giro': 'reps', 'Toques de talón alternos': 'reps
 const mode = (n, t) => isCardio(t) ? 'cardio' : NOWEIGHT[n] || 'kg';
 const units = (n, t) => ({ cardio: ['min', 'km'], reps: [null, 'reps'], time: [null, 'seg'], kg: ['kg', 'reps'] })[mode(n, t)];
 const setTxt = (s, t, n) => { const m = mode(n, t);
-  return m === 'cardio' ? `${s.w}min${s.r ? ' · ' + s.r + 'km' : ''}${INCL.has(n) ? (s.v ? ' · ' + s.v + 'km/h' : '') + (s.i ? ' · ' + s.i + '% incl.' : '') : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? `${s.r}s` : `${s.w}kg×${s.r}`; };
+  return m === 'cardio' ? `${fmtDur(Math.round(s.w * 60)) || '0 s'}${s.r ? ' · ' + s.r + 'km' : ''}${INCL.has(n) ? (s.v ? ' · ' + s.v + 'km/h' : '') + (s.i ? ' · ' + s.i + '% incl.' : '') : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? (fmtDur(Math.round(s.r)) || '0 s') : `${s.w}kg×${s.r}`; };
 const exercisesFor = t => [...new Set([...TYPES[t].ex, ...(db.custom[t] || [])])];
 const sessionById = id => db.sessions.find(s => s.id === id);
 const INCL = new Set(['Caminar en cinta inclinada']); // cardio que también registra inclinación y velocidad
@@ -203,12 +203,16 @@ function viewSession() {
         <div class="ex-info"><div class="ex-name">${esc(e.name)}</div>
         ${last ? `<div class="hint">Última vez (${esc(fmtDate(last.date))}): ${last.sets.map(x => setTxt(x, s.type, e.name)).join(', ')}</div>` : ''}</div>
         <button class="icon del" data-act="delex" data-ei="${ei}" aria-label="Quitar ejercicio">${ICON_TRASH}</button></div>
-      ${e.sets.map((st, si) => `<div class="set${u1 ? '' : ' one'}"><span class="n">${si + 1}</span>
-        ${u1 ? `<label><input type="text" inputmode="decimal" value="${st.w || ''}" placeholder="0" data-f="w" data-ei="${ei}" data-si="${si}"><em>${u1}</em></label>` : ''}
-        <label><input type="text" inputmode="decimal" value="${st.r || ''}" placeholder="0" data-f="r" data-ei="${ei}" data-si="${si}"><em>${u2}</em></label>
-        <button class="icon" data-act="delset" data-ei="${ei}" data-si="${si}">✕</button></div>${INCL.has(e.name) ? `<div class="set sub"><span></span>
-        <label><input type="text" inputmode="decimal" value="${st.i || ''}" placeholder="inclin." data-f="i" data-ei="${ei}" data-si="${si}"><em>%</em></label>
-        <label><input type="text" inputmode="decimal" value="${st.v || ''}" placeholder="veloc." data-f="v" data-ei="${ei}" data-si="${si}"><em>km/h</em></label><span></span></div>` : ''}`).join('')}
+      ${e.sets.map((st, si) => {
+        const m = mode(e.name, s.type), tot = Math.round(m === 'cardio' ? (st.w || 0) * 60 : (st.r || 0)), mm = Math.floor(tot / 60) || '', ss = tot % 60 || '';
+        const inp = (f, v, ph, em) => `<label><input type="text" inputmode="decimal" value="${v}" placeholder="${ph}" data-f="${f}" data-ei="${ei}" data-si="${si}"><em>${em}</em></label>`;
+        const del = `<button class="icon" data-act="delset" data-ei="${ei}" data-si="${si}">✕</button>`, n = `<span class="n">${si + 1}</span>`;
+        if (m === 'cardio') return `<div class="set">${n}${inp('wm', mm, '0', 'min')}${inp('ws', ss, '0', 'seg')}${del}</div>
+          <div class="set sub${INCL.has(e.name) ? '' : ' end'}"><span></span>${inp('r', st.r || '', '0', 'km')}${INCL.has(e.name) ? inp('v', st.v || '', 'veloc.', 'km/h') : '<span></span>'}<span></span></div>`
+          + (INCL.has(e.name) ? `<div class="set sub end"><span></span>${inp('i', st.i || '', 'inclin.', '%')}<span></span><span></span></div>` : '');
+        if (m === 'time') return `<div class="set">${n}${inp('rm', mm, '0', 'min')}${inp('rs', ss, '0', 'seg')}${del}</div>`;
+        return `<div class="set${u1 ? '' : ' one'}">${n}${u1 ? inp('w', st.w || '', '0', u1) : ''}${inp('r', st.r || '', '0', u2)}${del}</div>`;
+      }).join('')}
       <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button></div>`;
   }).join('');
   return `<button class="back" data-act="home">‹ Volver</button>
@@ -230,6 +234,8 @@ function viewProgress() {
     .sort((a, b) => a.date.localeCompare(b.date))
     .map(s => { const e = s.exercises.find(x => x.name === progEx); return { date: s.date, v: best(e.sets, t, progEx), sets: e.sets }; });
   const unit = { cardio: 'min', reps: ' reps', time: 's', kg: 'kg' }[m];
+  const tm = cardio || m === 'time';
+  const fv = v => cardio ? (fmtDur(Math.round(v * 60)) || '0 s') : m === 'time' ? (fmtDur(Math.round(v)) || '0 s') : v + unit;
   const maxV = Math.max(...pts.map(p => p.v));
   const first = pts[0].v, lastV = pts[pts.length - 1].v, diff = lastV - first;
   const allSets = pts.flatMap(p => p.sets);
@@ -238,8 +244,8 @@ function viewProgress() {
   <h2>Evolución por ejercicio</h2>
   <select data-act="progsel">${list.map(n => `<option ${n === progEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
   <div class="stats">
-    <div class="stat"><b>${maxV}${unit}</b><span>${cardio ? 'Mejor sesión' : 'Récord'}</span></div>
-    <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${diff > 0 ? '+' : ''}${Math.round(diff * 10) / 10}${unit}</b><span>Desde el inicio</span></div>
+    <div class="stat"><b>${fv(maxV)}</b><span>${cardio ? 'Mejor sesión' : 'Récord'}</span></div>
+    <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${tm ? (diff > 0 ? '+' : diff < 0 ? '−' : '') + fv(Math.abs(diff)) : (diff > 0 ? '+' : '') + Math.round(diff * 10) / 10 + unit}</b><span>Desde el inicio</span></div>
     <div class="stat"><b>${cardio || bw ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio || bw ? 'Sesiones' : '1RM estimado'}</span></div>
   </div>
   ${chart(pts, unit)}
@@ -427,7 +433,11 @@ document.addEventListener('input', ev => {
   const i = ev.target;
   if (!i.dataset.f) return;
   const s = sessionById(currentId);
-  s.exercises[+i.dataset.ei].sets[+i.dataset.si][i.dataset.f] = num(i.value);
+  const st = s.exercises[+i.dataset.ei].sets[+i.dataset.si], f = i.dataset.f, row = i.closest('.set');
+  const mins = () => num(row.querySelector('[data-f$=m]').value), secs = () => num(row.querySelector('[data-f$=s]').value);
+  if (f === 'wm' || f === 'ws') st.w = mins() + secs() / 60;       // cardio: minutos (con decimales)
+  else if (f === 'rm' || f === 'rs') st.r = Math.round(mins() * 60 + secs()); // ejercicios de tiempo: segundos
+  else st[f] = num(i.value);
   save();
 });
 

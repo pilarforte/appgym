@@ -149,3 +149,9 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .trow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .trow label{margin-bottom:12px}
 .trow input{padding-left:6px}
+.set.sub{margin-bottom:8px}
+.set.sub.end,.set.end{margin-bottom:14px}
+/* La fecha del registro: en iPhone el input date se ensanchaba más que el resto */
+.logform input[type=date]{display:block;width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:48px;margin:0;text-align:center}
+.logform input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0}
+.logform input[type=date]::-webkit-calendar-picker-indicator{margin:0}
