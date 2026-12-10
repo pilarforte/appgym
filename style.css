@@ -169,7 +169,7 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .cab-plate{display:flex;justify-content:center;padding:12px 0 2px}
 .cab-plate span{font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:800;color:#3a2808;padding:3px 14px;border-radius:6px;background:linear-gradient(#fbe9a3,#c9901a);box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:end;padding:26px 0 12px;margin-bottom:24px;min-height:138px}
-.shelf:last-of-type{margin-bottom:0}
+.shelf:last-child{margin-bottom:0}
 .shelf::before{content:'';position:absolute;left:4%;right:4%;top:0;bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,226,140,.3),transparent 72%);pointer-events:none}
 .shelf::after{content:'';position:absolute;left:-14px;right:-14px;bottom:-10px;height:11px;background:linear-gradient(#c79b68,#8a6340 35%,#4b3320);box-shadow:0 9px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35)}
 .trophy-item{position:relative;z-index:1;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;min-width:0}
@@ -212,3 +212,16 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .pop-card .tl-body{background:var(--card2)}.pop-card .tl-cup{background:var(--card2);width:36px;height:36px}
 .pop-card .timeline::before{left:23px;top:8px;bottom:8px}.pop-card .timeline{padding-left:4px}
 .tr-ic{width:26px;height:31px}
+/* Filtro por bloque y secciones de la vitrina */
+.tchips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tchips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;background:var(--card2);border:0;border-radius:999px;padding:8px 14px;font-size:14px;color:var(--text);transition:background .2s}
+.chip b{font-weight:600;font-size:12px;opacity:.7}
+.chip .ti.sm{margin:0;width:18px;height:18px;vertical-align:0}
+.chip.on{background:var(--accent);color:#fff}
+.chip.on .mi{background:#fff}
+.cab-block{padding-bottom:14px}
+.cab-block + .cab-block{margin-top:10px}
+.cab-sec{display:flex;justify-content:center;padding:16px 0 0}
+.cab-sec span{display:flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:#ffd978;border-bottom:1px solid rgba(245,182,58,.45);padding:2px 10px}
+.cab-sec .ti.sm{width:16px;height:16px;margin:0;vertical-align:0;background:#ffd978}
