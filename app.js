@@ -407,25 +407,21 @@ const trophyGroups = () => { const g = {};
   return Object.entries(g).sort((a, b) => b[1][0].date.localeCompare(a[1][0].date)); };
 const openSheet = html => { const sh = $('#sheet'); sh.hidden = false; sh.innerHTML = html; };
 // Vitrina: un trofeo por ejercicio sobre baldas; al tocarlo salen todos los récords de ese ejercicio
-let trophyFilter = 'all';
-// Vitrina dinámica: se organiza por bloque (con filtro) y crece con tantas baldas como hagan falta
+// Vitrina dinámica: todos los bloques a la vista, con tantas baldas como hagan falta
 function openTrophies() {
   const groups = trophyGroups(), keys = Object.keys(TYPES);
   const byType = {};
   groups.forEach(g => (byType[g[1][0].type] = byType[g[1][0].type] || []).push(g));
   const types = keys.filter(k => byType[k]);
-  if (trophyFilter !== 'all' && !byType[trophyFilter]) trophyFilter = 'all';
-  const shown = trophyFilter === 'all' ? types : [trophyFilter];
   const shelvesOf = list => { const r = []; for (let i = 0; i < Math.max(list.length, 1); i += 3) r.push([0, 1, 2].map(k => list[i + k])); return r; };
   const item = (g, k) => g
     ? `<button class="trophy-item" style="--d:${(k * .9).toFixed(1)}s" data-act="extrophies" data-ex="${esc(g[0])}"><span class="tfig">${TROPHY_SVG}${g[1].length > 1 ? `<b class="tcount">${g[1].length}</b>` : ''}</span><span class="plaque">${esc(g[0])}</span></button>`
     : `<span class="trophy-item ghost"><span class="tfig">${TROPHY_SVG}</span></span>`;
   const block = (label, list) => `<div class="cab-block">${label ? `<div class="cab-sec"><span>${label}</span></div>` : ''}${shelvesOf(list).map(sh => `<div class="shelf">${sh.map(item).join('')}</div>`).join('')}</div>`;
   const body = groups.length
-    ? shown.map(k => block(`${typeIcon(k, true)} ${TYPES[k].label} · ${byType[k].length}`, byType[k])).join('')
+    ? types.map(k => block(`${typeIcon(k, true)} ${TYPES[k].label} · ${byType[k].length}`, byType[k])).join('')
     : block('', []) + block('', []);
   openSheet(`<div class="panel"><div class="sheet-head"><h2 style="margin:0">Trofeos</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
-    ${types.length > 1 ? `<div class="tchips"><button class="chip${trophyFilter === 'all' ? ' on' : ''}" data-act="tfilter" data-t="all">Todos <b>${groups.length}</b></button>${types.map(k => `<button class="chip${trophyFilter === k ? ' on' : ''}" data-act="tfilter" data-t="${k}">${typeIcon(k, true)}${TYPES[k].label} <b>${byType[k].length}</b></button>`).join('')}</div>` : ''}
     <div class="sheet-body"><div class="cab"><div class="cab-in"><div class="cab-plate"><span>Sala de trofeos</span></div>${body}<div class="glass"></div></div></div>
     <p class="muted" style="text-align:center;margin:14px 0 0">${groups.length ? 'Toca un trofeo para ver todos sus récords' : 'Aún no tienes trofeos. Supera tu mejor marca en un ejercicio y ganarás el primero.'}</p></div></div>`);
 }
@@ -477,7 +473,6 @@ document.addEventListener('click', ev => {
     case 'newlog': openLog(); break;
     case 'trophies': openTrophies(); break;
     case 'extrophies': showTrophyEx(d.ex); break;
-    case 'tfilter': trophyFilter = d.t; openTrophies(); break;
     case 'closepop': closePop(); break;
     case 'editlog': openLog(db.logs.find(x => x.id === d.id)); break;
     case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;

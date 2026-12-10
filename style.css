@@ -168,11 +168,11 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px),radial-gradient(ellipse at 50% 0%,#463b25 0%,#1c1810 55%,#0d0c09 100%);box-shadow:inset 0 0 36px rgba(0,0,0,.85)}
 .cab-plate{display:flex;justify-content:center;padding:12px 0 2px}
 .cab-plate span{font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:800;color:#3a2808;padding:3px 14px;border-radius:6px;background:linear-gradient(#fbe9a3,#c9901a);box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:end;padding:26px 0 12px;margin-bottom:24px;min-height:138px}
+.shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:stretch;padding:26px 0 12px;margin-bottom:24px;min-height:138px}
 .shelf:last-child{margin-bottom:0}
 .shelf::before{content:'';position:absolute;left:4%;right:4%;top:0;bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,226,140,.3),transparent 72%);pointer-events:none}
 .shelf::after{content:'';position:absolute;left:-14px;right:-14px;bottom:-10px;height:11px;background:linear-gradient(#c79b68,#8a6340 35%,#4b3320);box-shadow:0 9px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35)}
-.trophy-item{position:relative;z-index:1;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;min-width:0}
+.trophy-item{position:relative;z-index:1;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;color:inherit;min-width:0;align-self:stretch;height:100%}
 .trophy-item.ghost{opacity:.1;filter:grayscale(1)}
 .tfig{position:relative;display:block;width:64px;height:77px;filter:drop-shadow(0 0 9px rgba(245,182,58,.55)) drop-shadow(0 6px 4px rgba(0,0,0,.5));animation:float 4s ease-in-out infinite;animation-delay:var(--d,0s)}
 .trophy-item.ghost .tfig{filter:none;animation:none}
@@ -181,7 +181,7 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .trophy-item:not(.ghost) .tfig::before{content:'';position:absolute;top:10px;left:4px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px rgba(255,240,170,.9);animation:twinkle 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}
 @keyframes twinkle{0%,70%,100%{opacity:0;transform:scale(.4)}80%{opacity:1;transform:scale(1)}}
 .tcount{position:absolute;right:-8px;top:-4px;min-width:21px;height:21px;border-radius:11px;background:var(--accent);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
-.plaque{font-size:10.5px;font-weight:800;line-height:1.15;color:#3a2808;max-width:100%;text-align:center;background:linear-gradient(#fbe9a3,#c9901a);border-radius:4px;padding:2px 6px;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.plaque{font-size:10.5px;font-weight:800;line-height:1.15;color:#3a2808;max-width:100%;text-align:center;flex:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(#fbe9a3,#c9901a);border-radius:4px;padding:2px 6px;box-shadow:0 2px 4px rgba(0,0,0,.5)}
 .trophy-item:active .tfig{transform:scale(.93)}
 /* cristal con reflejo que barre la vitrina */
 .glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.07),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 62%,rgba(255,255,255,.05));overflow:hidden}
@@ -212,14 +212,7 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .pop-card .tl-body{background:var(--card2)}.pop-card .tl-cup{background:var(--card2);width:36px;height:36px}
 .pop-card .timeline::before{left:23px;top:8px;bottom:8px}.pop-card .timeline{padding-left:4px}
 .tr-ic{width:26px;height:31px}
-/* Filtro por bloque y secciones de la vitrina */
-.tchips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:2px 16px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.tchips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;gap:6px;background:var(--card2);border:0;border-radius:999px;padding:8px 14px;font-size:14px;color:var(--text);transition:background .2s}
-.chip b{font-weight:600;font-size:12px;opacity:.7}
-.chip .ti.sm{margin:0;width:18px;height:18px;vertical-align:0}
-.chip.on{background:var(--accent);color:#fff}
-.chip.on .mi{background:#fff}
+/* Secciones de la vitrina */
 .cab-block{padding-bottom:14px}
 .cab-block + .cab-block{margin-top:10px}
 .cab-sec{display:flex;justify-content:center;padding:16px 0 0}
