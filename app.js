@@ -36,6 +36,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { ses
 let db = load();
 db.deleted = db.deleted || {};
 db.logs = db.logs || [];
+db.trophies = db.trophies || [];
 const saveRaw = () => localStorage.setItem(KEY, JSON.stringify(db));
 
 /* ===== Sincronización con GitHub ===== */
@@ -44,7 +45,7 @@ const SKEY = 'gymlog.sync', FILE = 'data.json';
 let sync = null; try { sync = JSON.parse(localStorage.getItem(SKEY)); } catch {}
 let syncMsg = '', syncTimer = null, syncing = false, snap = {};
 const snapStr = s => JSON.stringify({ ...s, u: undefined });
-const allItems = () => [...db.sessions, ...db.logs];
+const allItems = () => [...db.sessions, ...db.logs, ...db.trophies];
 const takeSnap = () => { snap = {}; allItems().forEach(s => snap[s.id] = snapStr(s)); };
 takeSnap();
 function stamp() {
@@ -61,12 +62,12 @@ function merge(a, b) {
     [...(x || []), ...(y || [])].forEach(s => { const o = m[s.id]; if (!o || (s.u || 0) > (o.u || 0)) m[s.id] = s; });
     return Object.values(m).filter(s => del[s.id] === undefined || del[s.id] < (s.u || 0))
       .sort((p, q) => p.date.localeCompare(q.date) || p.id.localeCompare(q.id)); };
-  const sessions = pick(a.sessions, b.sessions), logs = pick(a.logs, b.logs);
+  const sessions = pick(a.sessions, b.sessions), logs = pick(a.logs, b.logs), trophies = pick(a.trophies, b.trophies);
   const custom = {};
   for (const t of new Set([...Object.keys(a.custom || {}), ...Object.keys(b.custom || {})]).values())
     custom[t] = [...new Set([...(a.custom[t] || []), ...((b.custom || {})[t] || [])])].sort();
   const deleted = {}; Object.keys(del).sort().forEach(k => deleted[k] = del[k]);
-  return { sessions, custom, deleted, logs };
+  return { sessions, custom, deleted, logs, trophies };
 }
 
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
@@ -84,7 +85,7 @@ async function runSync() {
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const r = await ghFetch('GET');
-      let remote = { sessions: [], custom: {}, deleted: {}, logs: [] }, sha, remoteTxt = '';
+      let remote = { sessions: [], custom: {}, deleted: {}, logs: [], trophies: [] }, sha, remoteTxt = '';
       if (r.status === 200) { const j = await r.json(); sha = j.sha; remoteTxt = unb64(j.content); remote = JSON.parse(remoteTxt); }
       else if (r.status !== 404) throw new Error(r.status === 401 ? 'Token no válido o caducado' : r.status === 403 || r.status === 404 ? 'Sin permiso en el repositorio' : 'Error ' + r.status);
       stamp();
@@ -227,7 +228,7 @@ function viewProgress() {
   const names = {};
   db.sessions.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => x.w || (NOWEIGHT[e.name] && x.r))) names[e.name] = s.type; }));
   const list = Object.keys(names).sort((a, b) => a.localeCompare(b, 'es'));
-  if (!list.length) return `<h1>Progreso</h1>${viewCalendar()}<div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
+  if (!list.length) return `<h1>Progreso</h1>${trophyRow()}${viewCalendar()}<div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
   if (!progEx || !names[progEx]) progEx = list[0];
   const t = names[progEx], cardio = isCardio(t), m = mode(progEx, t), bw = m === 'reps' || m === 'time';
   const pts = db.sessions.filter(s => s.exercises.some(e => e.name === progEx && e.sets.length))
@@ -240,7 +241,7 @@ function viewProgress() {
   const first = pts[0].v, lastV = pts[pts.length - 1].v, diff = lastV - first;
   const allSets = pts.flatMap(p => p.sets);
   const rm = m !== 'kg' ? 0 : Math.max(0, ...allSets.map(e1rm));
-  return `<h1>Progreso</h1>${viewCalendar()}
+  return `<h1>Progreso</h1>${trophyRow()}${viewCalendar()}
   <h2>Evolución por ejercicio</h2>
   <select data-act="progsel">${list.map(n => `<option ${n === progEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
   <div class="stats">
@@ -361,8 +362,58 @@ function addExercise(name) {
   save(); closeSheet(); render();
 }
 
+/* ===== Trofeos: se gana uno al superar tu mejor marca anterior en un ejercicio ===== */
+const fmtVal = (m, v) => m === 'cardio' ? (fmtDur(Math.round(v * 60)) || '0 s') : m === 'time' ? (fmtDur(Math.round(v)) || '0 s') : m === 'reps' ? v + ' reps' : v + 'kg';
+const fmtGain = t => { const d = Math.round((t.v - t.p) * 100) / 100; return '+' + fmtVal(t.m, d); };
+const dropTrophies = pred => { db.trophies = db.trophies.filter(t => !pred(t)); };
+const TROPHY_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 14h40v26c0 15-9 25-20 25S30 55 30 40z" fill="#f5b63a"/><path d="M36 20h8v36c-6-3-8-9-8-16z" fill="#ffd978"/><path d="M30 22H17c0 15 7 24 17 26M70 22h13c0 15-7 24-17 26" fill="none" stroke="#f5b63a" stroke-width="5" stroke-linecap="round"/><rect x="45" y="64" width="10" height="13" fill="#e29a1c"/><rect x="33" y="77" width="34" height="9" rx="3" fill="#f5b63a"/></svg>';
+function checkTrophy(ei) {
+  const s = sessionById(currentId), e = s && s.exercises[ei];
+  if (!e) return;
+  const m = mode(e.name, s.type), v = best(e.sets, s.type, e.name);
+  let p = 0, had = false;
+  db.sessions.forEach(o => {
+    if (o.id === s.id || o.date > s.date) return;
+    const oe = o.exercises.find(x => x.name === e.name && x.sets.length);
+    if (oe) { had = true; p = Math.max(p, best(oe.sets, o.type, e.name)); }
+  });
+  const id = 't-' + s.id + '-' + slug(e.name), cur = db.trophies.find(x => x.id === id);
+  if (had && v > p) {
+    if (!cur) { const t = { id, sessionId: s.id, date: s.date, ex: e.name, type: s.type, m, v, p }; db.trophies.push(t); save(); showTrophy(t, true); }
+    else if (cur.v !== v) { const up = v > cur.v; Object.assign(cur, { v, p, m }); save(); if (up) showTrophy(cur, true); }
+  } else if (cur) { dropTrophies(t => t.id === id); save(); }
+}
+function showTrophy(t, fresh) {
+  closePop();
+  const el = document.createElement('div');
+  el.id = 'pop';
+  const conf = Array.from({ length: 14 }, (_, i) => `<i style="left:${Math.round(Math.random() * 100)}%;animation-delay:${(Math.random() * .6).toFixed(2)}s;background:${['#ffd978', 'var(--accent)', '#fff'][i % 3]}"></i>`).join('');
+  el.innerHTML = `<div class="confetti">${fresh ? conf : ''}</div><div class="pop-card">
+    <div class="pop-trophy">${TROPHY_SVG}</div>
+    <div class="pop-title">${fresh ? '¡Nuevo récord!' : 'Récord'}</div>
+    <div class="pop-ex">${esc(t.ex)}</div>
+    <div class="pop-gain">${esc(fmtGain(t))}</div>
+    <div class="muted">${esc(fmtVal(t.m, t.p))} → ${esc(fmtVal(t.m, t.v))}</div>
+    <div class="muted" style="margin-top:2px">${esc(fmtDate(t.date, true))}</div>
+    <button class="btn block" data-act="closepop" style="margin-top:16px">${fresh ? 'Genial' : 'Cerrar'}</button></div>`;
+  document.body.appendChild(el);
+}
+const closePop = () => { const el = document.getElementById('pop'); if (el) el.remove(); };
+const trophyRow = () => `<button class="card row between trophyrow" data-act="trophies"><span class="row" style="gap:12px"><span class="tr-ic">${TROPHY_SVG}</span><b>Trofeos</b></span><span class="muted">${db.trophies.length} ›</span></button>`;
+function openTrophies() {
+  const list = [...db.trophies].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const sh = $('#sheet');
+  sh.hidden = false;
+  sh.innerHTML = `<div class="panel"><div class="sheet-head"><h2 style="margin:0">Trofeos</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body">${list.length ? `<div class="tgrid">${list.map(t => `<button class="medal-item" data-act="viewtrophy" data-id="${t.id}">
+      <span class="medal"><img src="${exImg(t.ex)}" alt="" draggable="false"><span class="medal-badge">${TROPHY_SVG}</span></span>
+      <span class="medal-name">${esc(t.ex)}</span><span class="medal-gain">${esc(fmtGain(t))}</span><span class="muted" style="font-size:12px">${esc(fmtDate(t.date))}</span></button>`).join('')}</div>`
+      : '<div class="empty">Aún no tienes trofeos.<br>Supera tu mejor marca en un ejercicio y ganarás el primero.</div>'}</div></div>`;
+}
+
 /* ===== Eventos ===== */
 document.addEventListener('click', ev => {
+  if (ev.target.id === 'pop') { closePop(); return; }
   if (ev.target.id === 'sheet') { closeSheet(); return; }
   const tb = ev.target.closest('#tabs button');
   if (tb) {
@@ -390,6 +441,9 @@ document.addEventListener('click', ev => {
       currentId = null; render(); break;
     case 'pick': openPicker(); break;
     case 'newlog': openLog(); break;
+    case 'trophies': openTrophies(); break;
+    case 'viewtrophy': showTrophy(db.trophies.find(x => x.id === d.id), false); break;
+    case 'closepop': closePop(); break;
     case 'editlog': openLog(db.logs.find(x => x.id === d.id)); break;
     case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;
     case 'savelog': {
@@ -410,13 +464,13 @@ document.addEventListener('click', ev => {
       if (!exercisesFor(s.type).includes(n)) db.custom[s.type].push(n);
       addExercise(n); break; }
     case 'delex':
-      if (confirm('¿Quitar este ejercicio?')) { s.exercises.splice(+d.ei, 1); save(); render(); } break;
+      if (confirm('¿Quitar este ejercicio?')) { dropTrophies(t => t.sessionId === s.id && t.ex === s.exercises[+d.ei].name); s.exercises.splice(+d.ei, 1); save(); render(); } break;
     case 'addset': {
       const e = s.exercises[+d.ei], l = e.sets[e.sets.length - 1] || { w: 0, r: 0 };
       e.sets.push({ w: l.w, r: l.r, i: l.i, v: l.v }); save(); render(); break; }
     case 'delset': s.exercises[+d.ei].sets.splice(+d.si, 1); save(); render(); break;
     case 'delsession':
-      if (confirm('¿Borrar este entreno entero?')) { db.sessions = db.sessions.filter(x => x.id !== d.id); save(); currentId = null; render(); } break;
+      if (confirm('¿Borrar este entreno entero?')) { dropTrophies(t => t.sessionId === d.id); db.sessions = db.sessions.filter(x => x.id !== d.id); save(); currentId = null; render(); } break;
     case 'export': {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
@@ -447,13 +501,14 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.act === 'progsel') { progEx = t.value; render(); }
+  if (t.dataset.f && t.dataset.ei !== undefined) checkTrophy(+t.dataset.ei);
   if (t.id === 'file' && t.files[0]) {
     t.files[0].text().then(txt => {
       try {
         const data = JSON.parse(txt);
         if (!Array.isArray(data.sessions)) throw 0;
         if (!confirm(`Esto reemplazará tus datos actuales por ${data.sessions.length} entrenos. ¿Continuar?`)) return;
-        db = { sessions: data.sessions, custom: data.custom || {}, deleted: data.deleted || {}, logs: data.logs || [] };
+        db = { sessions: data.sessions, custom: data.custom || {}, deleted: data.deleted || {}, logs: data.logs || [], trophies: data.trophies || [] };
         takeSnap(); allItems().forEach(s => s.u = Date.now());
         save(); currentId = null; render();
       } catch { alert('Archivo no válido'); }

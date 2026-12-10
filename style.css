@@ -161,3 +161,26 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .dicons.n3,.dicons.n4,.dicons.n5,.dicons.n6{flex-wrap:wrap;align-content:center;row-gap:1px}
 .dicons.n3 .ti,.dicons.n4 .ti{width:34%}
 .dicons.n5 .ti,.dicons.n6 .ti{width:28%}
+
+/* Trofeos */
+.trophyrow{width:100%;text-align:left;border:0;color:inherit;margin-bottom:12px}
+.tr-ic{width:30px;height:30px;display:block}.tr-ic svg,.pop-trophy svg,.medal-badge svg{width:100%;height:100%;display:block}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px}
+.medal-item{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.medal{position:relative;width:84px;height:84px;border-radius:50%;padding:4px;background:conic-gradient(#ffe27a,#f5a623,#fff1b8,#c98a12,#ffe27a);box-shadow:0 4px 14px rgba(245,166,35,.25)}
+.medal img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;display:block}
+.medal-badge{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;background:var(--bg);padding:4px}
+.medal-name{font-size:12px;font-weight:700;line-height:1.2;margin-top:4px}
+.medal-gain{font-size:13px;color:#f5b63a;font-weight:700}
+#pop{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
+.pop-card{position:relative;background:var(--card);border-radius:24px;padding:26px 22px 20px;width:100%;max-width:320px;text-align:center;animation:popIn .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.pop-trophy{width:110px;height:110px;margin:-70px auto 6px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a3220,var(--card));padding:18px;box-shadow:0 0 40px rgba(245,182,58,.45);animation:glow 1.8s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 22px rgba(245,182,58,.3)}to{box-shadow:0 0 48px rgba(245,182,58,.65)}}
+.pop-title{font-size:22px;font-weight:800;color:#ffd978}
+.pop-ex{font-size:17px;font-weight:700;margin-top:6px}
+.pop-gain{font-size:34px;font-weight:800;color:var(--accent);margin:6px 0 4px}
+.confetti{position:absolute;inset:0;pointer-events:none}
+.confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 2.4s ease-in both}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}.pop-trophy{animation:none}}
