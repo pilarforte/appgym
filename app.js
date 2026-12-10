@@ -249,6 +249,10 @@ function viewProgress() {
 }
 
 /* Entrenos por días: cada día se despliega con sus bloques y ejercicios */
+// Series en "chips": las repetidas seguidas se agrupan (3 × 100kg×10)
+const setChips = (sets, t, n) => { const out = [];
+  sets.forEach(z => { const tx = setTxt(z, t, n), last = out[out.length - 1]; if (last && last.tx === tx) last.c++; else out.push({ tx, c: 1 }); });
+  return out.map(o => `<span class="chip-set">${o.c > 1 ? o.c + ' × ' : ''}${esc(o.tx)}</span>`).join('') || '<span class="muted">—</span>'; };
 const openDays = new Set();
 let showAllDays = false;
 const DAYS_SHOWN = 5;
@@ -262,8 +266,8 @@ function viewDays() {
   const days = showAllDays ? all : all.slice(0, DAYS_SHOWN);
   return `<h2>Entrenos</h2>${days.map(d => { const { s, l } = by[d]; s.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     return `<details class="day-acc" data-date="${d}"${openDays.has(d) ? ' open' : ''}><summary><span class="da-date">${esc(fmtDate(d, true).replace(/^./, c => c.toUpperCase()))}</span><span class="da-ic">${s.map(x => typeIcon(x.type, true)).join('')}${l.length ? '<span class="muted" style="font-size:12px;margin-left:4px">+ registro</span>' : ''}</span><span class="da-chev">›</span></summary>
-      <div class="da-body">${s.map(x => `<div class="da-sec" data-act="open" data-id="${x.id}"><div class="row between"><b>${typeIcon(x.type, true)} ${TYPES[x.type].label}</b><span class="muted">Ver ›</span></div>
-        ${x.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(z => esc(setTxt(z, x.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')}${l.map(logCard).join('')}</div></details>`; }).join('')}
+      <div class="da-body">${s.map(x => `<div class="da-sec" data-act="open" data-id="${x.id}"><div class="da-head"><span class="da-type">${typeIcon(x.type, true)} ${TYPES[x.type].label}</span><span class="da-edit">Editar ›</span></div>
+        ${x.exercises.map(e => `<div class="da-ex"><img src="${exImg(e.name)}" alt="" loading="lazy" draggable="false"><div class="da-exi"><div class="da-exn">${esc(e.name)}</div><div class="chips">${setChips(e.sets, x.type, e.name)}</div></div></div>`).join('')}</div>`).join('')}${l.map(logCard).join('')}</div></details>`; }).join('')}
     ${all.length > DAYS_SHOWN ? `<button class="btn ghost block" data-act="moredays">${showAllDays ? 'Ver menos' : `Ver más (${all.length - DAYS_SHOWN})`}</button>` : ''}`;
 }
 document.addEventListener('toggle', ev => {

@@ -239,6 +239,17 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .da-chev{color:var(--muted);font-size:22px;line-height:1;transition:transform .25s}
 .day-acc[open] .da-chev{transform:rotate(90deg)}
 .da-body{padding:0 12px 12px}
-.da-sec{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
-.da-sec .row{margin-bottom:2px}
+.da-sec{background:var(--card2);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+.da-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.da-type{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.da-type .ti.sm{margin:0;width:20px;height:20px;vertical-align:0}
+.da-edit{font-size:13px;color:var(--muted)}
+.da-ex{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}
+.da-ex:first-of-type{border-top:0;padding-top:0}
+.da-ex:last-child{padding-bottom:0}
+.da-ex img{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#fff;flex:none;user-select:none;-webkit-user-select:none}
+.da-exi{flex:1;min-width:0}
+.da-exn{font-weight:600;font-size:15px;line-height:1.25;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip-set{background:var(--accent-soft);border-radius:8px;padding:3px 9px;font-size:13px;font-weight:600}
 .da-body .card{background:var(--card2);margin-bottom:8px}
