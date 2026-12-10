@@ -121,7 +121,7 @@ const NOWEIGHT = { 'Crunch con giro': 'reps', 'Toques de talón alternos': 'reps
 const mode = (n, t) => isCardio(t) ? 'cardio' : NOWEIGHT[n] || 'kg';
 const units = (n, t) => ({ cardio: ['min', 'km'], reps: [null, 'reps'], time: [null, 'seg'], kg: ['kg', 'reps'] })[mode(n, t)];
 const setTxt = (s, t, n) => { const m = mode(n, t);
-  return m === 'cardio' ? `${fmtDur(Math.round(s.w * 60)) || '0 s'}${s.r ? ' · ' + s.r + 'km' : ''}${INCL.has(n) ? (s.v ? ' · ' + s.v + 'km/h' : '') + (s.i ? ' · ' + s.i + '% incl.' : '') : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? (fmtDur(Math.round(s.r)) || '0 s') : `${s.w}kg×${s.r}`; };
+  return m === 'cardio' ? `${fmtDur(Math.round(s.w * 60)) || '0 s'}${s.r ? ' · ' + s.r + 'km' : ''}${INCL.has(n) ? (s.v ? ' · ' + s.v + 'km/h' : '') + (s.i ? ' · ' + s.i + '% incl.' : '') : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? (fmtDur(Math.round(s.r)) || '0 s') : `${s.p ? s.p + ' · ' : ''}${s.w}kg×${s.r}`; };
 const exercisesFor = t => [...new Set([...TYPES[t].ex, ...(db.custom[t] || [])])];
 const sessionById = id => db.sessions.find(s => s.id === id);
 const INCL = new Set(['Caminar en cinta inclinada']); // cardio que también registra inclinación y velocidad
@@ -237,7 +237,8 @@ function viewSession() {
         if (m === 'time') return `<div class="set">${n}${inp('rm', mm, '0', 'min')}${inp('rs', ss, '0', 'seg')}${del}</div>`;
         return `<div class="set${u1 ? '' : ' one'}">${n}${u1 ? inp('w', st.w || '', '0', u1) : ''}${inp('r', st.r || '', '0', u2)}${del}</div>`;
       }).join('')}
-      <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button></div>`;
+      <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button>
+      ${PYR.ex.has(e.name) ? `<button class="btn ghost block" data-act="pyropen" data-ei="${ei}" style="margin-top:8px">⏱ Serie especial ${PYR.reps[0]}-${PYR.reps[PYR.reps.length - 1]}</button>` : ''}</div>`;
   }).join('');
   return `<button class="back" data-act="home">‹ Volver</button>
   <h1>${typeIcon(s.type, true)} ${TYPES[s.type].label}</h1><p class="sub">${esc(fmtDate(s.date, true))}</p>
@@ -451,7 +452,54 @@ function showTrophy(t, fresh) {
     <button class="btn block" data-act="closepop" style="margin-top:16px">${fresh ? 'Genial' : 'Cerrar'}</button></div>`;
   document.body.appendChild(el);
 }
-const closePop = () => { const el = document.getElementById('pop'); if (el) el.remove(); };
+const closePop = () => { clearInterval(pyr.t); const el = document.getElementById('pop'); if (el) el.remove(); };
+
+/* ===== Serie especial: 3-4-5-6-7 reps con 15 s entre levantamientos y 1:30 entre rondas (3 rondas) ===== */
+const PYR = { ex: new Set(['Curl martillo']), reps: [3, 4, 5, 6, 7], rest: 15, roundRest: 90, rounds: 3 };
+let pyr = { t: null };
+const beep = () => { try { navigator.vibrate && navigator.vibrate([180, 80, 180]);
+  const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+  o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .25); } catch (e) {} };
+function openPyr(ei) {
+  closePop();
+  const s = sessionById(currentId), e = s.exercises[ei], prev = e.sets[e.sets.length - 1];
+  pyr = { t: null, ei, round: 1, step: 0, phase: 'setup', end: 0, kg: prev ? prev.w : '', added: 0 };
+  const el = document.createElement('div'); el.id = 'pop'; document.body.appendChild(el);
+  drawPyr();
+}
+function pyrNext() {
+  pyr.step++;
+  if (pyr.step >= PYR.reps.length) {
+    const e = sessionById(currentId).exercises[pyr.ei];
+    e.sets.push({ w: parseFloat(pyr.kg) || 0, r: PYR.reps.reduce((a, b) => a + b, 0), p: PYR.reps[0] + '-' + PYR.reps[PYR.reps.length - 1] });
+    pyr.added++; save(); render();
+    if (pyr.round >= PYR.rounds) { pyr.phase = 'done'; return drawPyr(); }
+    pyr.round++; pyr.step = 0; pyr.phase = 'rest'; pyr.long = true; pyr.end = Date.now() + PYR.roundRest * 1000;
+  } else { pyr.phase = 'rest'; pyr.long = false; pyr.end = Date.now() + PYR.rest * 1000; }
+  drawPyr();
+}
+function drawPyr() {
+  const el = document.getElementById('pop'); if (!el) return;
+  clearInterval(pyr.t);
+  const head = `<div class="pyr-round">Ronda ${Math.min(pyr.round, PYR.rounds)} de ${PYR.rounds}</div>`;
+  const dots = `<div class="pyr-dots">${PYR.reps.map((r, i) => `<i class="${i < pyr.step || pyr.phase === 'done' ? 'ok' : i === pyr.step && pyr.phase === 'lift' ? 'now' : ''}">${r}</i>`).join('')}</div>`;
+  let body;
+  if (pyr.phase === 'setup') body = `<div class="pop-title">Serie especial</div><div class="muted" style="margin-bottom:14px">${PYR.reps.join('-')} reps con ${PYR.rest} s de descanso y 1:30 entre rondas</div>
+    <label class="pyr-kg"><input type="text" inputmode="decimal" id="pyrkg" value="${pyr.kg}" placeholder="0"><em>kg</em></label>
+    <button class="btn block" data-act="pyrgo" style="margin-top:16px">Empezar</button>`;
+  else if (pyr.phase === 'lift') body = `${head}${dots}<div class="pyr-big">${PYR.reps[pyr.step]}</div><div class="muted">levantamientos</div>
+    <button class="btn block" data-act="pyrdone" style="margin-top:16px">Hecho</button>`;
+  else if (pyr.phase === 'rest') body = `${head}${dots}<div class="pyr-big" id="pyrt"></div><div class="muted">${pyr.long ? 'descanso entre rondas' : 'descanso'} · siguiente: ${PYR.reps[pyr.step]}</div>
+    <button class="btn ghost block" data-act="pyrskip" style="margin-top:16px">Saltar descanso</button>`;
+  else body = `<div class="pop-title">¡Serie completada!</div><div class="muted">${PYR.rounds} rondas guardadas</div>${dots}`;
+  el.innerHTML = `<div class="pop-card">${body}<button class="btn ghost block" data-act="pyrclose" style="margin-top:10px">${pyr.phase === 'done' ? 'Cerrar' : 'Terminar'}</button></div>`;
+  if (pyr.phase === 'rest') {
+    const tick = () => { const left = Math.ceil((pyr.end - Date.now()) / 1000), t = document.getElementById('pyrt');
+      if (left <= 0) { clearInterval(pyr.t); beep(); pyr.phase = 'lift'; drawPyr(); return; }
+      if (t) t.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); };
+    tick(); pyr.t = setInterval(tick, 250);
+  }
+}
 const trophyRow = () => `<button class="card row between trophyrow" data-act="trophies"><span class="row" style="gap:12px"><span class="tr-ic">${TROPHY_SVG}</span><b>Trofeos</b></span><span class="muted">${db.trophies.length} ›</span></button>`;
 const trophyGroups = () => { const g = {};
   db.trophies.forEach(t => (g[t.ex] = g[t.ex] || []).push(t));
@@ -534,6 +582,11 @@ document.addEventListener('click', ev => {
     case 'trophies': openTrophies(); break;
     case 'extrophies': showTrophyEx(d.ex); break;
     case 'closepop': closePop(); break;
+    case 'pyropen': openPyr(+d.ei); break;
+    case 'pyrgo': { pyr.kg = document.getElementById('pyrkg').value.replace(',', '.'); pyr.phase = 'lift'; drawPyr(); break; }
+    case 'pyrdone': pyrNext(); break;
+    case 'pyrskip': clearInterval(pyr.t); pyr.phase = 'lift'; drawPyr(); break;
+    case 'pyrclose': { const n = pyr.added, ei = pyr.ei; closePop(); if (n) checkTrophy(ei); break; }
     case 'editlog': openLog(db.logs.find(x => x.id === d.id)); break;
     case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;
     case 'savelog': {

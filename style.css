@@ -269,3 +269,13 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 #app.draw .stat:nth-child(2){animation-delay:.07s}#app.draw .stat:nth-child(3){animation-delay:.14s}
 @keyframes statPop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#app.enter > *,#app.draw svg.chart polyline,#app.draw svg.chart circle,#app.draw .stat{animation:none;opacity:1;stroke-dashoffset:0}}
+
+/* Serie especial (3-7) */
+.pyr-round{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.pyr-dots{display:flex;justify-content:center;gap:8px;margin-bottom:14px}
+.pyr-dots i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--card2);color:var(--muted);transition:all .3s}
+.pyr-dots i.ok{background:var(--accent-soft);color:var(--text)}
+.pyr-dots i.now{background:var(--accent);color:#fff;transform:scale(1.15)}
+.pyr-big{font-size:84px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0}
+.pyr-kg{display:flex;align-items:center;justify-content:center;gap:8px}
+.pyr-kg input{width:110px;text-align:center;font-size:28px;font-weight:700;background:var(--card2);border:0;border-radius:14px;padding:10px;color:var(--text)}
