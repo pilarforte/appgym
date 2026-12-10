@@ -400,15 +400,29 @@ function showTrophy(t, fresh) {
 }
 const closePop = () => { const el = document.getElementById('pop'); if (el) el.remove(); };
 const trophyRow = () => `<button class="card row between trophyrow" data-act="trophies"><span class="row" style="gap:12px"><span class="tr-ic">${TROPHY_SVG}</span><b>Trofeos</b></span><span class="muted">${db.trophies.length} ›</span></button>`;
+const trophyGroups = () => { const g = {};
+  db.trophies.forEach(t => (g[t.ex] = g[t.ex] || []).push(t));
+  Object.values(g).forEach(l => l.sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)));
+  return Object.entries(g).sort((a, b) => b[1][0].date.localeCompare(a[1][0].date)); };
+const openSheet = html => { const sh = $('#sheet'); sh.hidden = false; sh.innerHTML = html; };
+// Vitrina: un trofeo por ejercicio sobre baldas; al tocarlo salen todos los récords de ese ejercicio
 function openTrophies() {
-  const list = [...db.trophies].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
-  const sh = $('#sheet');
-  sh.hidden = false;
-  sh.innerHTML = `<div class="panel"><div class="sheet-head"><h2 style="margin:0">Trofeos</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
-    <div class="sheet-body">${list.length ? `<div class="tgrid">${list.map(t => `<button class="medal-item" data-act="viewtrophy" data-id="${t.id}">
-      <span class="medal"><img src="${exImg(t.ex)}" alt="" draggable="false"><span class="medal-badge">${TROPHY_SVG}</span></span>
-      <span class="medal-name">${esc(t.ex)}</span><span class="medal-gain">${esc(fmtGain(t))}</span><span class="muted" style="font-size:12px">${esc(fmtDate(t.date))}</span></button>`).join('')}</div>`
-      : '<div class="empty">Aún no tienes trofeos.<br>Supera tu mejor marca en un ejercicio y ganarás el primero.</div>'}</div></div>`;
+  const groups = trophyGroups(), slots = Math.max(6, Math.ceil(groups.length / 3) * 3), shelves = [];
+  for (let i = 0; i < slots; i += 3) shelves.push([0, 1, 2].map(k => groups[i + k]));
+  openSheet(`<div class="panel"><div class="sheet-head"><h2 style="margin:0">Trofeos</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body"><div class="vitrina">${shelves.map(sh => `<div class="shelf">${sh.map(g => g
+      ? `<button class="trophy-item" data-act="extrophies" data-ex="${esc(g[0])}"><span class="tfig">${TROPHY_SVG}${g[1].length > 1 ? `<b class="tcount">${g[1].length}</b>` : ''}</span><span class="plaque">${esc(g[0])}</span></button>`
+      : `<span class="trophy-item ghost"><span class="tfig">${TROPHY_SVG}</span></span>`).join('')}</div>`).join('')}</div>
+    ${groups.length ? '<p class="muted" style="text-align:center;margin:14px 0 0">Toca un trofeo para ver todos sus récords</p>' : '<p class="muted" style="text-align:center;margin:14px 0 0">Aún no tienes trofeos. Supera tu mejor marca en un ejercicio y ganarás el primero.</p>'}</div></div>`);
+}
+function openTrophyEx(name) {
+  const list = (trophyGroups().find(g => g[0] === name) || [name, []])[1];
+  if (!list.length) return openTrophies();
+  openSheet(`<div class="panel"><div class="sheet-head"><button class="back" data-act="trophies" style="margin:0">‹ Trofeos</button><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body"><div class="row" style="gap:14px;margin-bottom:16px"><span class="medal"><img src="${exImg(name)}" alt="" draggable="false"></span>
+      <div><div class="ex-name" style="font-size:20px">${esc(name)}</div><div class="muted">${list.length} récord${list.length === 1 ? '' : 's'} · mejor marca ${esc(fmtVal(list[0].m, list[0].v))}</div></div></div>
+    <div class="timeline">${list.map(t => `<div class="tl-row"><span class="tl-cup">${TROPHY_SVG}</span><div class="tl-body">
+      <div class="tl-gain">${esc(fmtGain(t))}</div><div class="muted">${esc(fmtVal(t.m, t.p))} → ${esc(fmtVal(t.m, t.v))}</div><div class="muted" style="font-size:12px">${esc(fmtDate(t.date, true))}</div></div></div>`).join('')}</div></div></div>`);
 }
 
 /* ===== Eventos ===== */
@@ -442,7 +456,7 @@ document.addEventListener('click', ev => {
     case 'pick': openPicker(); break;
     case 'newlog': openLog(); break;
     case 'trophies': openTrophies(); break;
-    case 'viewtrophy': showTrophy(db.trophies.find(x => x.id === d.id), false); break;
+    case 'extrophies': openTrophyEx(d.ex); break;
     case 'closepop': closePop(); break;
     case 'editlog': openLog(db.logs.find(x => x.id === d.id)); break;
     case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;

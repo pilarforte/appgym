@@ -165,13 +165,30 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 /* Trofeos */
 .trophyrow{width:100%;text-align:left;border:0;color:inherit;margin-bottom:12px}
 .tr-ic{width:30px;height:30px;display:block}.tr-ic svg,.pop-trophy svg,.medal-badge svg{width:100%;height:100%;display:block}
-.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 8px}
-.medal-item{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
-.medal{position:relative;width:84px;height:84px;border-radius:50%;padding:4px;background:conic-gradient(#ffe27a,#f5a623,#fff1b8,#c98a12,#ffe27a);box-shadow:0 4px 14px rgba(245,166,35,.25)}
+.medal{position:relative;width:64px;height:64px;border-radius:50%;padding:3px;flex:none;background:conic-gradient(#ffe27a,#f5a623,#fff1b8,#c98a12,#ffe27a);box-shadow:0 4px 14px rgba(245,166,35,.25)}
 .medal img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;display:block}
-.medal-badge{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;border-radius:50%;background:var(--bg);padding:4px}
-.medal-name{font-size:12px;font-weight:700;line-height:1.2;margin-top:4px}
-.medal-gain{font-size:13px;color:#f5b63a;font-weight:700}
+/* Vitrina */
+.vitrina{position:relative;background:linear-gradient(180deg,#1d222b,#12151b);border:2px solid #343a46;border-radius:18px;padding:8px 12px 22px;box-shadow:inset 0 0 50px rgba(255,255,255,.04),0 6px 20px rgba(0,0,0,.4);overflow:hidden}
+.vitrina::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 60%,rgba(255,255,255,.04) 100%);pointer-events:none}
+.shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end;padding:16px 0 10px;margin-bottom:22px;min-height:112px}
+.shelf:last-child{margin-bottom:0}
+.shelf::after{content:'';position:absolute;left:-12px;right:-12px;bottom:-9px;height:10px;background:linear-gradient(#9a7048,#4b3320);box-shadow:0 8px 12px rgba(0,0,0,.55)}
+.trophy-item{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:inherit;min-width:0}
+.trophy-item.ghost{opacity:.1;filter:grayscale(1)}
+.tfig{position:relative;display:block;width:62px;height:62px;filter:drop-shadow(0 0 10px rgba(245,182,58,.5))}
+.tfig svg{width:100%;height:100%;display:block}
+.trophy-item.ghost .tfig{filter:none}
+.tcount{position:absolute;right:-6px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.plaque{font-size:11px;font-weight:700;line-height:1.15;color:#ffd978;max-width:100%;text-align:center;background:rgba(0,0,0,.35);border:1px solid rgba(245,182,58,.35);border-radius:5px;padding:2px 5px}
+.trophy-item:active .tfig{transform:scale(.94)}
+/* Récords de un ejercicio */
+.timeline{position:relative;padding-left:6px}
+.timeline::before{content:'';position:absolute;left:25px;top:14px;bottom:14px;width:2px;background:#2c313b}
+.tl-row{position:relative;display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.tl-cup{flex:none;width:40px;height:40px;border-radius:50%;background:var(--card);border:2px solid #3a3220;padding:6px;position:relative;z-index:1}
+.tl-cup svg{width:100%;height:100%;display:block}
+.tl-body{background:var(--card);border-radius:14px;padding:10px 14px;flex:1}
+.tl-gain{font-size:22px;font-weight:800;color:var(--accent)}
 #pop{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
 .pop-card{position:relative;background:var(--card);border-radius:24px;padding:26px 22px 20px;width:100%;max-width:320px;text-align:center;animation:popIn .45s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes popIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
