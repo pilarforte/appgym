@@ -272,7 +272,7 @@ function viewSettings() {
   const list = [...db.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
   return `<h1>Ajustes</h1>
   <h2 style="margin-top:8px">Apariencia</h2>
-  <div class="card"><div class="muted" style="margin-bottom:12px">Color de las ondas y los iconos</div>
+  <div class="card"><div class="muted" style="margin-bottom:12px">Color de los iconos, botones y la barra</div>
     <div class="swatches">${TONES.map(t => `<button class="sw${t.c === tone ? ' on' : ''}" data-act="tone" data-c="${t.c}" style="--c:${t.c}" aria-label="${t.n}"></button>`).join('')}</div></div>
   <h2>Sincronizar con GitHub</h2>
   ${sync ? `<div class="card"><div><b>${esc(sync.repo)}</b> <span class="muted">/ ${FILE}</span></div>
