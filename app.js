@@ -368,6 +368,8 @@ const fmtVal = (m, v) => m === 'cardio' ? (fmtDur(Math.round(v * 60)) || '0 s') 
 const fmtGain = t => { const d = Math.round((t.v - t.p) * 100) / 100; return '+' + fmtVal(t.m, d); };
 const dropTrophies = pred => { db.trophies = db.trophies.filter(t => !pred(t)); };
 const TROPHY_SVG = '<svg viewBox="0 0 100 120" aria-hidden="true"><path d="M27 24H13c0 19 8 29 21 32M73 24h14c0 19-8 29-21 32" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/><path d="M25 12h50v30c0 21-11 33-25 33S25 63 25 42z" fill="url(#gold)"/><path d="M33 16h7v26c0 12 3 20 8 26-10-3-15-13-15-27z" fill="#fff" opacity=".4"/><rect x="22" y="9" width="56" height="7" rx="3.5" fill="#ffeaa0"/><path d="M50 26l4.2 8.6 9.5 1.3-6.9 6.7 1.7 9.4-8.5-4.5-8.5 4.5 1.7-9.4-6.9-6.7 9.5-1.3z" fill="#fff6cf" opacity=".92"/><path d="M44 75h12v13H44z" fill="url(#goldDark)"/><ellipse cx="50" cy="80" rx="9" ry="3.5" fill="#ffe08a"/><rect x="31" y="88" width="38" height="9" rx="2.5" fill="url(#gold)"/><rect x="24" y="97" width="52" height="12" rx="3" fill="url(#goldDark)"/><rect x="28" y="100" width="44" height="2" rx="1" fill="#fff" opacity=".35"/></svg>';
+const TROPHY_BASE = TROPHY_SVG.replace(/<path d="M50 26l[^>]*\/>/, '');
+const trophyArt = type => `<span class="tart">${TROPHY_BASE}<span class="emb">${typeIcon(type)}</span></span>`;
 function checkTrophy(ei) {
   const s = sessionById(currentId), e = s && s.exercises[ei];
   if (!e) return;
@@ -390,7 +392,8 @@ function showTrophy(t, fresh) {
   el.id = 'pop';
   const conf = Array.from({ length: 14 }, (_, i) => `<i style="left:${Math.round(Math.random() * 100)}%;animation-delay:${(Math.random() * .6).toFixed(2)}s;background:${['#ffd978', 'var(--accent)', '#fff'][i % 3]}"></i>`).join('');
   el.innerHTML = `<div class="confetti">${fresh ? conf : ''}</div><div class="pop-card">
-    <div class="pop-trophy">${TROPHY_SVG}</div>
+    <div class="pop-trophy">${trophyArt(t.type)}</div>
+    <img class="pop-photo" src="${exImg(t.ex)}" alt="" draggable="false">
     <div class="pop-title">${fresh ? '¡Nuevo récord!' : 'Récord'}</div>
     <div class="pop-ex">${esc(t.ex)}</div>
     <div class="pop-gain">${esc(fmtGain(t))}</div>
@@ -415,7 +418,7 @@ function openTrophies() {
   const types = keys.filter(k => byType[k]);
   const shelvesOf = list => { const r = []; for (let i = 0; i < Math.max(list.length, 1); i += 3) r.push([0, 1, 2].map(k => list[i + k])); return r; };
   const item = (g, k) => g
-    ? `<button class="trophy-item" style="--d:${(k * .9).toFixed(1)}s" data-act="extrophies" data-ex="${esc(g[0])}"><span class="tfig">${TROPHY_SVG}${g[1].length > 1 ? `<b class="tcount">${g[1].length}</b>` : ''}</span><span class="plaque">${esc(g[0])}</span></button>`
+    ? `<button class="trophy-item" style="--d:${(k * .9).toFixed(1)}s" data-act="extrophies" data-ex="${esc(g[0])}"><span class="tfig">${trophyArt(g[1][0].type)}${g[1].length > 1 ? `<b class="tcount">${g[1].length}</b>` : ''}</span><span class="plaque">${esc(g[0])}</span></button>`
     : `<span class="trophy-item ghost"><span class="tfig">${TROPHY_SVG}</span></span>`;
   const block = (label, list) => `<div class="cab-block">${label ? `<div class="cab-sec"><span>${label}</span></div>` : ''}${shelvesOf(list).map(sh => `<div class="shelf">${sh.map(item).join('')}</div>`).join('')}</div>`;
   const body = groups.length
@@ -432,7 +435,8 @@ function showTrophyEx(name) {
   closePop();
   const el = document.createElement('div');
   el.id = 'pop';
-  el.innerHTML = `<div class="pop-card"><div class="pop-trophy">${TROPHY_SVG}</div>
+  el.innerHTML = `<div class="pop-card"><div class="pop-trophy">${trophyArt(list[0].type)}</div>
+    <img class="pop-photo" src="${exImg(name)}" alt="" draggable="false">
     <div class="pop-ex" style="font-size:20px">${esc(name)}</div>
     <div class="muted">${list.length} récord${list.length === 1 ? '' : 's'} · mejor marca ${esc(fmtVal(list[0].m, list[0].v))}</div>
     <div class="pop-list timeline">${list.map(t => `<div class="tl-row"><span class="tl-cup">${TROPHY_SVG}</span><div class="tl-body">
