@@ -160,7 +160,7 @@ function viewCalendar() {
   let cells = '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++) {
     const iso = `${ym}-${pad(d)}`, l = byDay[iso];
-    cells += `<button class="day${l || logDay[iso] ? ' has' : ''}${iso === t ? ' today' : ''}${iso === cal.sel ? ' sel' : ''}" data-act="calday" data-date="${iso}"><span class="dn">${d}</span>${l ? `<span class="dicons">${l.slice(0, 2).map(x => typeIcon(x.type, true)).join('')}</span>` : ''}</button>`;
+    cells += `<button class="day${l || logDay[iso] ? ' has' : ''}${iso === t ? ' today' : ''}${iso === cal.sel ? ' sel' : ''}" data-act="calday" data-date="${iso}"><span class="dn">${d}</span>${l ? `<span class="dicons n${Math.min(l.length, 6)}">${[...l].sort((p, q) => Object.keys(TYPES).indexOf(p.type) - Object.keys(TYPES).indexOf(q.type)).map(x => typeIcon(x.type, true)).join('')}</span>` : ''}</button>`;
   }
   const month = [...new Set([...Object.keys(byDay), ...Object.keys(logDay)])].filter(k => k.startsWith(ym)).length;
   const sel = (byDay[cal.sel] || []);

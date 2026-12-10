@@ -157,3 +157,7 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .logform input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 .logbtn{background:var(--bar-solid);color:#fff}
 .pitem img{cursor:pointer}.pitem img:active{opacity:.8}
+/* Varios bloques el mismo día: todos los iconos, en una o dos filas */
+.dicons.n3,.dicons.n4,.dicons.n5,.dicons.n6{flex-wrap:wrap;align-content:center;row-gap:1px}
+.dicons.n3 .ti,.dicons.n4 .ti{width:34%}
+.dicons.n5 .ti,.dicons.n6 .ti{width:28%}
