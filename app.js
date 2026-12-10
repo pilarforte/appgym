@@ -35,6 +35,7 @@ const KEY = 'gymlog.v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { sessions: [], custom: {} }; } catch { return { sessions: [], custom: {} }; } };
 let db = load();
 db.deleted = db.deleted || {};
+db.logs = db.logs || [];
 const saveRaw = () => localStorage.setItem(KEY, JSON.stringify(db));
 
 /* ===== Sincronización con GitHub ===== */
@@ -43,11 +44,12 @@ const SKEY = 'gymlog.sync', FILE = 'data.json';
 let sync = null; try { sync = JSON.parse(localStorage.getItem(SKEY)); } catch {}
 let syncMsg = '', syncTimer = null, syncing = false, snap = {};
 const snapStr = s => JSON.stringify({ ...s, u: undefined });
-const takeSnap = () => { snap = {}; db.sessions.forEach(s => snap[s.id] = snapStr(s)); };
+const allItems = () => [...db.sessions, ...db.logs];
+const takeSnap = () => { snap = {}; allItems().forEach(s => snap[s.id] = snapStr(s)); };
 takeSnap();
 function stamp() {
   const now = Date.now(), ids = new Set();
-  db.sessions.forEach(s => { ids.add(s.id); if (snap[s.id] !== snapStr(s)) { s.u = now; snap[s.id] = snapStr(s); } });
+  allItems().forEach(s => { ids.add(s.id); if (snap[s.id] !== snapStr(s)) { s.u = now; snap[s.id] = snapStr(s); } });
   Object.keys(snap).forEach(id => { if (!ids.has(id)) { db.deleted[id] = now; delete snap[id]; } });
 }
 const save = () => { stamp(); saveRaw(); scheduleSync(); };
@@ -55,15 +57,16 @@ const save = () => { stamp(); saveRaw(); scheduleSync(); };
 function merge(a, b) {
   const del = { ...(a.deleted || {}) };
   for (const [k, v] of Object.entries(b.deleted || {})) del[k] = Math.max(del[k] || 0, v);
-  const m = {};
-  [...a.sessions, ...(b.sessions || [])].forEach(s => { const o = m[s.id]; if (!o || (s.u || 0) > (o.u || 0)) m[s.id] = s; });
-  const sessions = Object.values(m).filter(s => del[s.id] === undefined || del[s.id] < (s.u || 0))
-    .sort((x, y) => x.date.localeCompare(y.date) || x.id.localeCompare(y.id));
+  const pick = (x, y) => { const m = {};
+    [...(x || []), ...(y || [])].forEach(s => { const o = m[s.id]; if (!o || (s.u || 0) > (o.u || 0)) m[s.id] = s; });
+    return Object.values(m).filter(s => del[s.id] === undefined || del[s.id] < (s.u || 0))
+      .sort((p, q) => p.date.localeCompare(q.date) || p.id.localeCompare(q.id)); };
+  const sessions = pick(a.sessions, b.sessions), logs = pick(a.logs, b.logs);
   const custom = {};
   for (const t of new Set([...Object.keys(a.custom || {}), ...Object.keys(b.custom || {})]).values())
     custom[t] = [...new Set([...(a.custom[t] || []), ...((b.custom || {})[t] || [])])].sort();
   const deleted = {}; Object.keys(del).sort().forEach(k => deleted[k] = del[k]);
-  return { sessions, custom, deleted };
+  return { sessions, custom, deleted, logs };
 }
 
 const b64 = s => btoa(unescape(encodeURIComponent(s)));
@@ -81,7 +84,7 @@ async function runSync() {
   try {
     for (let attempt = 0; attempt < 3; attempt++) {
       const r = await ghFetch('GET');
-      let remote = { sessions: [], custom: {}, deleted: {} }, sha, remoteTxt = '';
+      let remote = { sessions: [], custom: {}, deleted: {}, logs: [] }, sha, remoteTxt = '';
       if (r.status === 200) { const j = await r.json(); sha = j.sha; remoteTxt = unb64(j.content); remote = JSON.parse(remoteTxt); }
       else if (r.status !== 404) throw new Error(r.status === 401 ? 'Token no válido o caducado' : r.status === 403 || r.status === 404 ? 'Sin permiso en el repositorio' : 'Error ' + r.status);
       stamp();
@@ -117,9 +120,12 @@ const NOWEIGHT = { 'Crunch con giro': 'reps', 'Toques de talón alternos': 'reps
 const mode = (n, t) => isCardio(t) ? 'cardio' : NOWEIGHT[n] || 'kg';
 const units = (n, t) => ({ cardio: ['min', 'km'], reps: [null, 'reps'], time: [null, 'seg'], kg: ['kg', 'reps'] })[mode(n, t)];
 const setTxt = (s, t, n) => { const m = mode(n, t);
-  return m === 'cardio' ? `${s.w}min${s.r ? ' · ' + s.r + 'km' : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? `${s.r}s` : `${s.w}kg×${s.r}`; };
+  return m === 'cardio' ? `${s.w}min${s.r ? ' · ' + s.r + 'km' : ''}${INCL.has(n) ? (s.v ? ' · ' + s.v + 'km/h' : '') + (s.i ? ' · ' + s.i + '% incl.' : '') : ''}` : m === 'reps' ? `${s.r} reps` : m === 'time' ? `${s.r}s` : `${s.w}kg×${s.r}`; };
 const exercisesFor = t => [...new Set([...TYPES[t].ex, ...(db.custom[t] || [])])];
 const sessionById = id => db.sessions.find(s => s.id === id);
+const INCL = new Set(['Caminar en cinta inclinada']); // cardio que también registra inclinación y velocidad
+const KINDS = { musculacion: 'Musculación', cardio: 'Cardio' };
+const logCard = l => `<div class="card row between"><div><b>Registro · ${KINDS[l.kind] || 'Entreno'}</b><div class="muted">${[l.min ? l.min + ' min' : '', l.bpm ? l.bpm + ' ppm' : '', l.kcal ? l.kcal + ' kcal' : ''].filter(Boolean).join(' · ') || '—'}</div></div><button class="icon del" data-act="dellog" data-id="${l.id}" aria-label="Borrar registro">${ICON_TRASH}</button></div>`;
 
 /* última vez que se hizo un ejercicio (antes de la sesión dada) */
 function lastTime(name, beforeId) {
@@ -147,13 +153,14 @@ function viewCalendar() {
   const lead = (new Date(cal.y, cal.m, 1).getDay() + 6) % 7, days = new Date(cal.y, cal.m + 1, 0).getDate();
   const byDay = {};
   db.sessions.filter(s => s.exercises.length).forEach(s => (byDay[s.date] = byDay[s.date] || []).push(s));
+  const logDay = {}; db.logs.forEach(l => (logDay[l.date] = logDay[l.date] || []).push(l));
   const t = today();
   let cells = '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++) {
     const iso = `${ym}-${pad(d)}`, l = byDay[iso];
-    cells += `<button class="day${l ? ' has' : ''}${iso === t ? ' today' : ''}${iso === cal.sel ? ' sel' : ''}" data-act="calday" data-date="${iso}"><span class="dn">${d}</span>${l ? `<span class="dicons">${l.slice(0, 2).map(x => typeIcon(x.type, true)).join('')}</span>` : ''}</button>`;
+    cells += `<button class="day${l || logDay[iso] ? ' has' : ''}${iso === t ? ' today' : ''}${iso === cal.sel ? ' sel' : ''}" data-act="calday" data-date="${iso}"><span class="dn">${d}</span>${l ? `<span class="dicons">${l.slice(0, 2).map(x => typeIcon(x.type, true)).join('')}</span>` : ''}</button>`;
   }
-  const month = Object.keys(byDay).filter(k => k.startsWith(ym)).length;
+  const month = [...new Set([...Object.keys(byDay), ...Object.keys(logDay)])].filter(k => k.startsWith(ym)).length;
   const sel = (byDay[cal.sel] || []);
   return `<div class="card cal">
     <div class="cal-head"><button class="icon" data-act="calprev" aria-label="Mes anterior">‹</button>
@@ -162,8 +169,8 @@ function viewCalendar() {
     <div class="cal-grid wk">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
     <div class="cal-grid">${cells}</div></div>
   ${cal.sel ? `<div class="muted" style="margin:0 2px 8px">${esc(fmtDate(cal.sel, true))}</div>
-  ${sel.length ? sel.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer"><div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">Ver ›</span></div>
-    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')
+  ${sel.length || (logDay[cal.sel] || []).length ? sel.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer"><div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">Ver ›</span></div>
+    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('') + (logDay[cal.sel] || []).map(logCard).join('')
     : '<div class="card muted" style="text-align:center">Sin entreno este día</div>'}` : ''}`;
 }
 
@@ -178,10 +185,11 @@ function render() {
 /* ===== Vistas ===== */
 function viewHome() {
   const t = today();
-  const todays = db.sessions.filter(s => s.date === t);
+  const todays = db.sessions.filter(s => s.date === t), tl = db.logs.filter(l => l.date === t);
   return `<h1>¿Qué entrenas hoy?</h1><p class="sub">${esc(fmtDate(t, true))}</p>
   <div class="grid">${Object.entries(TYPES).map(([k, v]) => `<button class="type" data-act="start" data-type="${k}">${typeIcon(k)}${v.label}</button>`).join('')}</div>
-  ${todays.length ? `<h2>Hoy</h2>${todays.map(s => `<div class="card row between" data-act="open" data-id="${s.id}" style="cursor:pointer"><div><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><div class="muted">${s.exercises.length} ejercicio(s)</div></div><span class="muted">Continuar ›</span></div>`).join('')}` : ''}`;
+  <button class="btn ghost block logbtn" data-act="newlog">Registrar pulsaciones, kcal y tiempo</button>
+  ${todays.length || tl.length ? `<h2>Hoy</h2>${todays.map(s => `<div class="card row between" data-act="open" data-id="${s.id}" style="cursor:pointer"><div><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><div class="muted">${s.exercises.length} ejercicio(s)</div></div><span class="muted">Continuar ›</span></div>`).join('')}${tl.map(logCard).join('')}` : ''}`;
 }
 
 function viewSession() {
@@ -196,7 +204,9 @@ function viewSession() {
       ${e.sets.map((st, si) => `<div class="set${u1 ? '' : ' one'}"><span class="n">${si + 1}</span>
         ${u1 ? `<label><input type="text" inputmode="decimal" value="${st.w || ''}" placeholder="0" data-f="w" data-ei="${ei}" data-si="${si}"><em>${u1}</em></label>` : ''}
         <label><input type="text" inputmode="decimal" value="${st.r || ''}" placeholder="0" data-f="r" data-ei="${ei}" data-si="${si}"><em>${u2}</em></label>
-        <button class="icon" data-act="delset" data-ei="${ei}" data-si="${si}">✕</button></div>`).join('')}
+        <button class="icon" data-act="delset" data-ei="${ei}" data-si="${si}">✕</button></div>${INCL.has(e.name) ? `<div class="set sub"><span></span>
+        <label><input type="text" inputmode="decimal" value="${st.i || ''}" placeholder="inclin." data-f="i" data-ei="${ei}" data-si="${si}"><em>%</em></label>
+        <label><input type="text" inputmode="decimal" value="${st.v || ''}" placeholder="veloc." data-f="v" data-ei="${ei}" data-si="${si}"><em>km/h</em></label><span></span></div>` : ''}`).join('')}
       <button class="btn ghost block" data-act="addset" data-ei="${ei}">+ Serie</button></div>`;
   }).join('');
   return `<button class="back" data-act="home">‹ Volver</button>
@@ -280,6 +290,21 @@ function viewSettings() {
     : '<div class="empty">Sin entrenos todavía.</div>'}`;
 }
 
+/* ===== Hoja para registrar pulsaciones, kcal y tiempo ===== */
+let logKind = 'musculacion';
+function openLog() {
+  const sh = $('#sheet');
+  sh.hidden = false;
+  sh.innerHTML = `<div class="panel"><div class="sheet-head"><h2 style="margin:0">Registrar entreno</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
+    <div class="sheet-body logform">
+      <div class="seg">${Object.entries(KINDS).map(([k, v]) => `<button class="btn ghost${k === logKind ? ' on' : ''}" data-act="logkind" data-k="${k}">${v}</button>`).join('')}</div>
+      <span class="cap">Fecha</span><label><input type="date" id="logdate" value="${today()}" style="padding-right:12px"></label>
+      <span class="cap">Tiempo</span><label><input type="text" inputmode="decimal" id="logmin" placeholder="0"><em>min</em></label>
+      <span class="cap">Pulsaciones (media)</span><label><input type="text" inputmode="decimal" id="logbpm" placeholder="0"><em>ppm</em></label>
+      <span class="cap">Calorías</span><label><input type="text" inputmode="decimal" id="logkcal" placeholder="0"><em>kcal</em></label>
+      <button class="btn block" data-act="savelog" style="margin-top:6px">Guardar</button></div></div>`;
+}
+
 /* ===== Hoja para elegir ejercicio ===== */
 function openPicker() {
   const s = sessionById(currentId), used = new Set(s.exercises.map(e => e.name));
@@ -320,7 +345,7 @@ function addExercise(name) {
   const s = sessionById(currentId);
   if (s.exercises.some(e => e.name === name)) return closeSheet();
   const last = lastTime(name, s.id);
-  const first = last ? { w: last.sets[0].w, r: last.sets[0].r } : { w: 0, r: 0 };
+  const first = last ? { w: last.sets[0].w, r: last.sets[0].r, i: last.sets[0].i, v: last.sets[0].v } : { w: 0, r: 0 };
   s.exercises.push({ name, sets: [{ ...first }] });
   save(); closeSheet(); render();
 }
@@ -329,7 +354,13 @@ function addExercise(name) {
 document.addEventListener('click', ev => {
   if (ev.target.id === 'sheet') { closeSheet(); return; }
   const tb = ev.target.closest('#tabs button');
-  if (tb) { tab = tb.dataset.tab; render(); $('#app').scrollTop = 0; return; }
+  if (tb) {
+    if (tb.dataset.tab === 'train') {
+      const cur = currentId && sessionById(currentId);
+      if (cur && !cur.exercises.length) { db.sessions = db.sessions.filter(x => x.id !== cur.id); save(); }
+      currentId = null; closeSheet();
+    }
+    tab = tb.dataset.tab; render(); $('#app').scrollTop = 0; return; }
   const el = ev.target.closest('[data-act]');
   if (!el || el.tagName === 'SELECT') return;
   const d = el.dataset, s = currentId && sessionById(currentId);
@@ -347,6 +378,15 @@ document.addEventListener('click', ev => {
       if (s && !s.exercises.length) { db.sessions = db.sessions.filter(x => x.id !== s.id); save(); }
       currentId = null; render(); break;
     case 'pick': openPicker(); break;
+    case 'newlog': openLog(); break;
+    case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;
+    case 'savelog': {
+      const min = num($('#logmin').value), bpm = num($('#logbpm').value), kcal = num($('#logkcal').value);
+      if (!min && !bpm && !kcal) { $('#logmin').focus(); break; }
+      db.logs.push({ id: uid(), date: $('#logdate').value || today(), kind: logKind, min, bpm, kcal });
+      save(); closeSheet(); render(); break; }
+    case 'dellog':
+      if (confirm('¿Borrar este registro?')) { db.logs = db.logs.filter(x => x.id !== d.id); save(); render(); } break;
     case 'closesheet': closeSheet(); break;
     case 'addex': addExercise(d.name); break;
     case 'addcustom': {
@@ -359,7 +399,7 @@ document.addEventListener('click', ev => {
       if (confirm('¿Quitar este ejercicio?')) { s.exercises.splice(+d.ei, 1); save(); render(); } break;
     case 'addset': {
       const e = s.exercises[+d.ei], l = e.sets[e.sets.length - 1] || { w: 0, r: 0 };
-      e.sets.push({ w: l.w, r: l.r }); save(); render(); break; }
+      e.sets.push({ w: l.w, r: l.r, i: l.i, v: l.v }); save(); render(); break; }
     case 'delset': s.exercises[+d.ei].sets.splice(+d.si, 1); save(); render(); break;
     case 'delsession':
       if (confirm('¿Borrar este entreno entero?')) { db.sessions = db.sessions.filter(x => x.id !== d.id); save(); currentId = null; render(); } break;
@@ -395,8 +435,8 @@ document.addEventListener('change', ev => {
         const data = JSON.parse(txt);
         if (!Array.isArray(data.sessions)) throw 0;
         if (!confirm(`Esto reemplazará tus datos actuales por ${data.sessions.length} entrenos. ¿Continuar?`)) return;
-        db = { sessions: data.sessions, custom: data.custom || {}, deleted: data.deleted || {} };
-        takeSnap(); db.sessions.forEach(s => s.u = Date.now());
+        db = { sessions: data.sessions, custom: data.custom || {}, deleted: data.deleted || {}, logs: data.logs || [] };
+        takeSnap(); allItems().forEach(s => s.u = Date.now());
         save(); currentId = null; render();
       } catch { alert('Archivo no válido'); }
     });
