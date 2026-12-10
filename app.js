@@ -423,7 +423,10 @@ const trophyArt = type => `<span class="tart">${TROPHY_BASE}<span class="emb">${
 function checkTrophy(ei) {
   const s = sessionById(currentId), e = s && s.exercises[ei];
   if (!e) return;
-  const m = mode(e.name, s.type), v = best(e.sets, s.type, e.name);
+  // Récord = el ejercicio tiene 3 o más series y TODAS superan la mejor marca anterior (cuenta la serie más floja).
+  // El cardio, que se hace en una sola serie, se mide por su tiempo total.
+  const m = mode(e.name, s.type), metric = x => m === 'kg' ? x.w : x.r;
+  const v = m === 'cardio' ? best(e.sets, s.type, e.name) : e.sets.length >= 3 ? Math.min(...e.sets.map(metric)) : 0;
   let p = 0, had = false;
   db.sessions.forEach(o => {
     if (o.id === s.id || o.date > s.date) return;
