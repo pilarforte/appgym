@@ -228,3 +228,17 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .emb .mi{background:#7a4d08}
 .pop-photo{display:block;width:92px;height:92px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid #f5b63a;margin:8px auto 10px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .pop-photo + .pop-title,.pop-photo + .pop-ex{margin-top:0}
+
+/* Entrenos por días (desplegables) */
+.day-acc{background:var(--card);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.day-acc summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer}
+.day-acc summary::-webkit-details-marker{display:none}
+.da-date{flex:1;font-weight:700;min-width:0}
+.da-ic{display:flex;align-items:center;gap:2px}
+.da-ic .ti.sm{margin:0}
+.da-chev{color:var(--muted);font-size:22px;line-height:1;transition:transform .25s}
+.day-acc[open] .da-chev{transform:rotate(90deg)}
+.da-body{padding:0 12px 12px}
+.da-sec{background:var(--card2);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.da-sec .row{margin-bottom:2px}
+.da-body .card{background:var(--card2);margin-bottom:8px}

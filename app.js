@@ -250,8 +250,27 @@ function viewProgress() {
     <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${tm ? (diff > 0 ? '+' : diff < 0 ? '−' : '') + fv(Math.abs(diff)) : (diff > 0 ? '+' : '') + Math.round(diff * 10) / 10 + unit}</b><span>Desde el inicio</span></div>
     <div class="stat"><b>${cardio || bw ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio || bw ? 'Sesiones' : '1RM estimado'}</span></div>
   </div>
-  ${chart(pts, unit)}`;
+  ${chart(pts, unit)}
+  ${viewDays()}`;
 }
+
+/* Entrenos por días: cada día se despliega con sus bloques y ejercicios */
+const openDays = new Set();
+function viewDays() {
+  const by = {}, order = Object.keys(TYPES), day = d => (by[d] = by[d] || { s: [], l: [] });
+  db.sessions.filter(s => s.exercises.length).forEach(s => day(s.date).s.push(s));
+  db.logs.forEach(l => day(l.date).l.push(l));
+  const days = Object.keys(by).sort().reverse();
+  if (!days.length) return '';
+  return `<h2>Entrenos</h2>${days.map(d => { const { s, l } = by[d]; s.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+    return `<details class="day-acc" data-date="${d}"${openDays.has(d) ? ' open' : ''}><summary><span class="da-date">${esc(fmtDate(d, true).replace(/^./, c => c.toUpperCase()))}</span><span class="da-ic">${s.map(x => typeIcon(x.type, true)).join('')}${l.length ? '<span class="muted" style="font-size:12px;margin-left:4px">+ registro</span>' : ''}</span><span class="da-chev">›</span></summary>
+      <div class="da-body">${s.map(x => `<div class="da-sec" data-act="open" data-id="${x.id}"><div class="row between"><b>${typeIcon(x.type, true)} ${TYPES[x.type].label}</b><span class="muted">Ver ›</span></div>
+        ${x.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(z => esc(setTxt(z, x.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')}${l.map(logCard).join('')}</div></details>`; }).join('')}`;
+}
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (d.classList && d.classList.contains('day-acc')) d.open ? openDays.add(d.dataset.date) : openDays.delete(d.dataset.date);
+}, true);
 
 function chart(pts, unit) {
   const W = 340, H = 180, P = { l: 38, r: 14, t: 18, b: 26 };
