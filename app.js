@@ -179,6 +179,33 @@ function render() {
   if (tab === 'train') app.innerHTML = currentId && sessionById(currentId) ? viewSession() : viewHome();
   else if (tab === 'progress') app.innerHTML = viewProgress();
   else app.innerHTML = viewSettings();
+  // Al cambiar de pestaña (o de ejercicio en Progreso) los datos entran con animación
+  const changed = tab !== lastTab; lastTab = tab;
+  const dataAnim = tab === 'progress' && (changed || animData); animData = false;
+  if (changed || dataAnim) {
+    app.classList.remove('enter', 'draw'); void app.offsetWidth;
+    if (changed) app.classList.add('enter');
+    if (dataAnim) { app.classList.add('draw'); countUp(app); }
+    clearTimeout(animT); animT = setTimeout(() => app.classList.remove('enter', 'draw'), 1800);
+  }
+}
+let lastTab = null, animData = false, animT = null;
+const reduceMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Las cifras de Progreso suben desde 0 hasta su valor
+function countUp(root) {
+  if (reduceMotion()) return;
+  root.querySelectorAll('.stat b').forEach(el => {
+    const txt = el.textContent, re = /\d+(?:\.\d+)?/g, nums = txt.match(re);
+    if (!nums) return;
+    const t0 = performance.now(), dur = 850;
+    const step = now => {
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      let k = 0;
+      el.textContent = p < 1 ? txt.replace(re, m => (parseFloat(nums[k++]) * e).toFixed((m.split('.')[1] || '').length)) : txt;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
 }
 
 /* ===== Vistas ===== */
@@ -285,8 +312,8 @@ function chart(pts, unit) {
   const line = pts.map((p, i) => `${x(i)},${y(p.v)}`).join(' ');
   const ticks = [lo, (lo + hi) / 2, hi].map(v => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="#2c313b"/><text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" fill="#8b93a1" font-size="11">${Math.round(v * 10) / 10}</text>`).join('');
   return `<svg class="chart" viewBox="0 0 ${W} ${H}">${ticks}
-    <polyline points="${line}" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:var(--accent)"/>`).join('')}
+    <polyline points="${line}" pathLength="1" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:var(--accent);--k:${i}"/>`).join('')}
     <text x="${P.l}" y="${H - 6}" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[0].date))}</text>
     <text x="${W - P.r}" y="${H - 6}" text-anchor="end" fill="#8b93a1" font-size="11">${esc(fmtDate(pts[pts.length - 1].date))}</text></svg>`;
 }
@@ -563,7 +590,7 @@ document.addEventListener('input', ev => {
 
 document.addEventListener('change', ev => {
   const t = ev.target;
-  if (t.dataset.act === 'progsel') { progEx = t.value; render(); }
+  if (t.dataset.act === 'progsel') { progEx = t.value; animData = true; render(); }
   if (t.dataset.f && t.dataset.ei !== undefined) checkTrophy(+t.dataset.ei);
   if (t.id === 'file' && t.files[0]) {
     t.files[0].text().then(txt => {
