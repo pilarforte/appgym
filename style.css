@@ -146,3 +146,6 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .seg .btn{flex:1}
 .btn.ghost.on{background:var(--accent);color:#fff}
 .set.sub{margin-top:-2px;margin-bottom:12px}
+.trow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.trow label{margin-bottom:12px}
+.trow input{padding-left:6px}

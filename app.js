@@ -125,7 +125,9 @@ const exercisesFor = t => [...new Set([...TYPES[t].ex, ...(db.custom[t] || [])])
 const sessionById = id => db.sessions.find(s => s.id === id);
 const INCL = new Set(['Caminar en cinta inclinada']); // cardio que también registra inclinación y velocidad
 const KINDS = { musculacion: 'Musculación', cardio: 'Cardio' };
-const logCard = l => `<div class="card row between"><div><b>Registro · ${KINDS[l.kind] || 'Entreno'}</b><div class="muted">${[l.min ? l.min + ' min' : '', l.bpm ? l.bpm + ' ppm' : '', l.kcal ? l.kcal + ' kcal' : ''].filter(Boolean).join(' · ') || '—'}</div></div><button class="icon del" data-act="dellog" data-id="${l.id}" aria-label="Borrar registro">${ICON_TRASH}</button></div>`;
+const logSec = l => l.sec != null ? l.sec : Math.round((l.min || 0) * 60);
+const fmtDur = t => [Math.floor(t / 3600) && Math.floor(t / 3600) + ' h', Math.floor(t % 3600 / 60) && Math.floor(t % 3600 / 60) + ' min', t % 60 && t % 60 + ' s'].filter(Boolean).join(' ');
+const logCard = l => `<div class="card row between"><div><b>Registro · ${KINDS[l.kind] || 'Entreno'}</b><div class="muted">${[fmtDur(logSec(l)), l.bpm ? l.bpm + ' ppm' : '', l.kcal ? l.kcal + ' kcal activas' : ''].filter(Boolean).join(' · ') || '—'}</div></div><button class="icon del" data-act="dellog" data-id="${l.id}" aria-label="Borrar registro">${ICON_TRASH}</button></div>`;
 
 /* última vez que se hizo un ejercicio (antes de la sesión dada) */
 function lastTime(name, beforeId) {
@@ -299,9 +301,12 @@ function openLog() {
     <div class="sheet-body logform">
       <div class="seg">${Object.entries(KINDS).map(([k, v]) => `<button class="btn ghost${k === logKind ? ' on' : ''}" data-act="logkind" data-k="${k}">${v}</button>`).join('')}</div>
       <span class="cap">Fecha</span><label><input type="date" id="logdate" value="${today()}" style="padding-right:12px"></label>
-      <span class="cap">Tiempo</span><label><input type="text" inputmode="decimal" id="logmin" placeholder="0"><em>min</em></label>
-      <span class="cap">Pulsaciones (media)</span><label><input type="text" inputmode="decimal" id="logbpm" placeholder="0"><em>ppm</em></label>
-      <span class="cap">Calorías</span><label><input type="text" inputmode="decimal" id="logkcal" placeholder="0"><em>kcal</em></label>
+      <span class="cap">Tiempo</span><div class="trow">
+        <label><input type="text" inputmode="numeric" id="logh" placeholder="0"><em>h</em></label>
+        <label><input type="text" inputmode="numeric" id="logm" placeholder="0"><em>min</em></label>
+        <label><input type="text" inputmode="numeric" id="logs" placeholder="0"><em>s</em></label></div>
+      <span class="cap">Calorías activas</span><label><input type="text" inputmode="decimal" id="logkcal" placeholder="0"><em>kcal</em></label>
+      <span class="cap">Frecuencia cardiaca media</span><label><input type="text" inputmode="decimal" id="logbpm" placeholder="0"><em>ppm</em></label>
       <button class="btn block" data-act="savelog" style="margin-top:6px">Guardar</button></div></div>`;
 }
 
@@ -381,9 +386,9 @@ document.addEventListener('click', ev => {
     case 'newlog': openLog(); break;
     case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;
     case 'savelog': {
-      const min = num($('#logmin').value), bpm = num($('#logbpm').value), kcal = num($('#logkcal').value);
-      if (!min && !bpm && !kcal) { $('#logmin').focus(); break; }
-      db.logs.push({ id: uid(), date: $('#logdate').value || today(), kind: logKind, min, bpm, kcal });
+      const sec = Math.round(num($('#logh').value) * 3600 + num($('#logm').value) * 60 + num($('#logs').value)), bpm = num($('#logbpm').value), kcal = num($('#logkcal').value);
+      if (!sec && !bpm && !kcal) { $('#logm').focus(); break; }
+      db.logs.push({ id: uid(), date: $('#logdate').value || today(), kind: logKind, sec, bpm, kcal });
       save(); closeSheet(); render(); break; }
     case 'dellog':
       if (confirm('¿Borrar este registro?')) { db.logs = db.logs.filter(x => x.id !== d.id); save(); render(); } break;
