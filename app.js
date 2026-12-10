@@ -164,17 +164,12 @@ function viewCalendar() {
     cells += `<button class="day${l || logDay[iso] ? ' has' : ''}${iso === t ? ' today' : ''}${iso === cal.sel ? ' sel' : ''}" data-act="calday" data-date="${iso}"><span class="dn">${d}</span>${l ? `<span class="dicons n${Math.min(l.length, 6)}">${[...l].sort((p, q) => Object.keys(TYPES).indexOf(p.type) - Object.keys(TYPES).indexOf(q.type)).map(x => typeIcon(x.type, true)).join('')}</span>` : ''}</button>`;
   }
   const month = [...new Set([...Object.keys(byDay), ...Object.keys(logDay)])].filter(k => k.startsWith(ym)).length;
-  const sel = (byDay[cal.sel] || []);
   return `<div class="card cal">
     <div class="cal-head"><button class="icon" data-act="calprev" aria-label="Mes anterior">‹</button>
       <div class="cal-title"><b>${esc(new Date(cal.y, cal.m, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase()))}</b><span class="muted">${month} día${month === 1 ? '' : 's'} entrenado${month === 1 ? '' : 's'}</span></div>
       <button class="icon" data-act="calnext" aria-label="Mes siguiente">›</button></div>
     <div class="cal-grid wk">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('')}</div>
-    <div class="cal-grid">${cells}</div></div>
-  ${cal.sel ? `<div class="muted" style="margin:0 2px 8px">${esc(fmtDate(cal.sel, true))}</div>
-  ${sel.length || (logDay[cal.sel] || []).length ? sel.map(s => `<div class="card" data-act="open" data-id="${s.id}" style="cursor:pointer"><div class="row between"><b>${typeIcon(s.type, true)} ${TYPES[s.type].label}</b><span class="muted">Ver ›</span></div>
-    ${s.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(x => esc(setTxt(x, s.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('') + (logDay[cal.sel] || []).map(logCard).join('')
-    : '<div class="card muted" style="text-align:center">Sin entreno este día</div>'}` : ''}`;
+    <div class="cal-grid">${cells}</div></div>`;
 }
 
 function render() {
@@ -229,7 +224,7 @@ function viewProgress() {
   const names = {};
   db.sessions.forEach(s => s.exercises.forEach(e => { if (e.sets.some(x => x.w || (NOWEIGHT[e.name] && x.r))) names[e.name] = s.type; }));
   const list = Object.keys(names).sort((a, b) => a.localeCompare(b, 'es'));
-  if (!list.length) return `<h1>Progreso</h1>${trophyRow()}${viewCalendar()}<div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
+  if (!list.length) return `<h1>Progreso</h1>${trophyRow()}${viewCalendar()}${viewDays()}<div class="empty">Aún no hay datos.<br>Registra algún entreno primero.</div>`;
   if (!progEx || !names[progEx]) progEx = list[0];
   const t = names[progEx], cardio = isCardio(t), m = mode(progEx, t), bw = m === 'reps' || m === 'time';
   const pts = db.sessions.filter(s => s.exercises.some(e => e.name === progEx && e.sets.length))
@@ -242,7 +237,7 @@ function viewProgress() {
   const first = pts[0].v, lastV = pts[pts.length - 1].v, diff = lastV - first;
   const allSets = pts.flatMap(p => p.sets);
   const rm = m !== 'kg' ? 0 : Math.max(0, ...allSets.map(e1rm));
-  return `<h1>Progreso</h1>${trophyRow()}${viewCalendar()}
+  return `<h1>Progreso</h1>${trophyRow()}${viewCalendar()}${viewDays()}
   <h2>Evolución por ejercicio</h2>
   <select data-act="progsel">${list.map(n => `<option ${n === progEx ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
   <div class="stats">
@@ -250,22 +245,26 @@ function viewProgress() {
     <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${tm ? (diff > 0 ? '+' : diff < 0 ? '−' : '') + fv(Math.abs(diff)) : (diff > 0 ? '+' : '') + Math.round(diff * 10) / 10 + unit}</b><span>Desde el inicio</span></div>
     <div class="stat"><b>${cardio || bw ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio || bw ? 'Sesiones' : '1RM estimado'}</span></div>
   </div>
-  ${chart(pts, unit)}
-  ${viewDays()}`;
+  ${chart(pts, unit)}`;
 }
 
 /* Entrenos por días: cada día se despliega con sus bloques y ejercicios */
 const openDays = new Set();
-function viewDays() {
-  const by = {}, order = Object.keys(TYPES), day = d => (by[d] = by[d] || { s: [], l: [] });
+let showAllDays = false;
+const DAYS_SHOWN = 5;
+const daysMap = () => { const by = {}, day = d => (by[d] = by[d] || { s: [], l: [] });
   db.sessions.filter(s => s.exercises.length).forEach(s => day(s.date).s.push(s));
   db.logs.forEach(l => day(l.date).l.push(l));
-  const days = Object.keys(by).sort().reverse();
-  if (!days.length) return '';
+  return by; };
+function viewDays() {
+  const by = daysMap(), order = Object.keys(TYPES), all = Object.keys(by).sort().reverse();
+  if (!all.length) return '';
+  const days = showAllDays ? all : all.slice(0, DAYS_SHOWN);
   return `<h2>Entrenos</h2>${days.map(d => { const { s, l } = by[d]; s.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
     return `<details class="day-acc" data-date="${d}"${openDays.has(d) ? ' open' : ''}><summary><span class="da-date">${esc(fmtDate(d, true).replace(/^./, c => c.toUpperCase()))}</span><span class="da-ic">${s.map(x => typeIcon(x.type, true)).join('')}${l.length ? '<span class="muted" style="font-size:12px;margin-left:4px">+ registro</span>' : ''}</span><span class="da-chev">›</span></summary>
       <div class="da-body">${s.map(x => `<div class="da-sec" data-act="open" data-id="${x.id}"><div class="row between"><b>${typeIcon(x.type, true)} ${TYPES[x.type].label}</b><span class="muted">Ver ›</span></div>
-        ${x.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(z => esc(setTxt(z, x.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')}${l.map(logCard).join('')}</div></details>`; }).join('')}`;
+        ${x.exercises.map(e => `<div class="muted">${esc(e.name)}: ${e.sets.map(z => esc(setTxt(z, x.type, e.name))).join(', ') || '—'}</div>`).join('')}</div>`).join('')}${l.map(logCard).join('')}</div></details>`; }).join('')}
+    ${all.length > DAYS_SHOWN ? `<button class="btn ghost block" data-act="moredays">${showAllDays ? 'Ver menos' : `Ver más (${all.length - DAYS_SHOWN})`}</button>` : ''}`;
 }
 document.addEventListener('toggle', ev => {
   const d = ev.target;
@@ -487,7 +486,14 @@ document.addEventListener('click', ev => {
     case 'tone': tone = d.c; localStorage.setItem('gymlog.tone', tone); applyTone(); render(); break;
     case 'calprev': if (--cal.m < 0) { cal.m = 11; cal.y--; } render(); break;
     case 'calnext': if (++cal.m > 11) { cal.m = 0; cal.y++; } render(); break;
-    case 'calday': cal.sel = cal.sel === d.date ? null : d.date; render(); break;
+    case 'moredays': showAllDays = !showAllDays; render(); break;
+    case 'calday': {
+      const all = Object.keys(daysMap()).sort().reverse(), had = all.includes(d.date), opening = had && !(cal.sel === d.date && openDays.has(d.date));
+      cal.sel = d.date;
+      if (had) { if (opening) { openDays.add(d.date); if (all.indexOf(d.date) >= DAYS_SHOWN) showAllDays = true; } else openDays.delete(d.date); }
+      render();
+      if (opening) { const t = document.querySelector(`.day-acc[data-date="${d.date}"]`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      break; }
     case 'open': currentId = d.id; tab = 'train'; render(); $('#app').scrollTop = 0; break;
     case 'home':
       if (s && !s.exercises.length) { db.sessions = db.sessions.filter(x => x.id !== s.id); save(); }
