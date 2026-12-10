@@ -613,8 +613,8 @@ document.addEventListener('click', ev => {
       if (confirm('¿Quitar este ejercicio?')) { dropTrophies(t => t.sessionId === s.id && t.ex === s.exercises[+d.ei].name); s.exercises.splice(+d.ei, 1); save(); render(); } break;
     case 'addset': {
       const e = s.exercises[+d.ei], l = e.sets[e.sets.length - 1] || { w: 0, r: 0 };
-      e.sets.push({ w: l.w, r: l.r, i: l.i, v: l.v }); save(); render(); break; }
-    case 'delset': s.exercises[+d.ei].sets.splice(+d.si, 1); save(); render(); break;
+      e.sets.push({ w: l.w, r: l.r, i: l.i, v: l.v }); save(); render(); checkTrophy(+d.ei); break; }
+    case 'delset': s.exercises[+d.ei].sets.splice(+d.si, 1); save(); render(); checkTrophy(+d.ei); break;
     case 'delsession':
       if (confirm('¿Borrar este entreno entero?')) { dropTrophies(t => t.sessionId === d.id); db.sessions = db.sessions.filter(x => x.id !== d.id); save(); currentId = null; render(); } break;
     case 'export': {
