@@ -248,10 +248,7 @@ function viewProgress() {
     <div class="stat"><b class="${diff > 0 ? 'pr' : ''}">${tm ? (diff > 0 ? '+' : diff < 0 ? '−' : '') + fv(Math.abs(diff)) : (diff > 0 ? '+' : '') + Math.round(diff * 10) / 10 + unit}</b><span>Desde el inicio</span></div>
     <div class="stat"><b>${cardio || bw ? pts.length : Math.round(rm) + 'kg'}</b><span>${cardio || bw ? 'Sesiones' : '1RM estimado'}</span></div>
   </div>
-  ${chart(pts, unit)}
-  <h2>Sesiones</h2>
-  ${[...pts].reverse().map(p => `<div class="card"><div class="row between"><b>${esc(fmtDate(p.date))}</b><span class="muted">${p.v === maxV ? '<span class="pr">🏆 récord</span>' : ''}</span></div>
-    <div class="muted">${p.sets.map(x => esc(setTxt(x, t, progEx))).join(' · ')}</div></div>`).join('')}`;
+  ${chart(pts, unit)}`;
 }
 
 function chart(pts, unit) {
