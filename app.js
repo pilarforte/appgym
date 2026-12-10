@@ -366,7 +366,7 @@ function addExercise(name) {
 const fmtVal = (m, v) => m === 'cardio' ? (fmtDur(Math.round(v * 60)) || '0 s') : m === 'time' ? (fmtDur(Math.round(v)) || '0 s') : m === 'reps' ? v + ' reps' : v + 'kg';
 const fmtGain = t => { const d = Math.round((t.v - t.p) * 100) / 100; return '+' + fmtVal(t.m, d); };
 const dropTrophies = pred => { db.trophies = db.trophies.filter(t => !pred(t)); };
-const TROPHY_SVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 14h40v26c0 15-9 25-20 25S30 55 30 40z" fill="#f5b63a"/><path d="M36 20h8v36c-6-3-8-9-8-16z" fill="#ffd978"/><path d="M30 22H17c0 15 7 24 17 26M70 22h13c0 15-7 24-17 26" fill="none" stroke="#f5b63a" stroke-width="5" stroke-linecap="round"/><rect x="45" y="64" width="10" height="13" fill="#e29a1c"/><rect x="33" y="77" width="34" height="9" rx="3" fill="#f5b63a"/></svg>';
+const TROPHY_SVG = '<svg viewBox="0 0 100 120" aria-hidden="true"><path d="M27 24H13c0 19 8 29 21 32M73 24h14c0 19-8 29-21 32" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/><path d="M25 12h50v30c0 21-11 33-25 33S25 63 25 42z" fill="url(#gold)"/><path d="M33 16h7v26c0 12 3 20 8 26-10-3-15-13-15-27z" fill="#fff" opacity=".4"/><rect x="22" y="9" width="56" height="7" rx="3.5" fill="#ffeaa0"/><path d="M50 26l4.2 8.6 9.5 1.3-6.9 6.7 1.7 9.4-8.5-4.5-8.5 4.5 1.7-9.4-6.9-6.7 9.5-1.3z" fill="#fff6cf" opacity=".92"/><path d="M44 75h12v13H44z" fill="url(#goldDark)"/><ellipse cx="50" cy="80" rx="9" ry="3.5" fill="#ffe08a"/><rect x="31" y="88" width="38" height="9" rx="2.5" fill="url(#gold)"/><rect x="24" y="97" width="52" height="12" rx="3" fill="url(#goldDark)"/><rect x="28" y="100" width="44" height="2" rx="1" fill="#fff" opacity=".35"/></svg>';
 function checkTrophy(ei) {
   const s = sessionById(currentId), e = s && s.exercises[ei];
   if (!e) return;
@@ -410,19 +410,27 @@ function openTrophies() {
   const groups = trophyGroups(), slots = Math.max(6, Math.ceil(groups.length / 3) * 3), shelves = [];
   for (let i = 0; i < slots; i += 3) shelves.push([0, 1, 2].map(k => groups[i + k]));
   openSheet(`<div class="panel"><div class="sheet-head"><h2 style="margin:0">Trofeos</h2><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
-    <div class="sheet-body"><div class="vitrina">${shelves.map(sh => `<div class="shelf">${sh.map(g => g
-      ? `<button class="trophy-item" data-act="extrophies" data-ex="${esc(g[0])}"><span class="tfig">${TROPHY_SVG}${g[1].length > 1 ? `<b class="tcount">${g[1].length}</b>` : ''}</span><span class="plaque">${esc(g[0])}</span></button>`
-      : `<span class="trophy-item ghost"><span class="tfig">${TROPHY_SVG}</span></span>`).join('')}</div>`).join('')}</div>
-    ${groups.length ? '<p class="muted" style="text-align:center;margin:14px 0 0">Toca un trofeo para ver todos sus récords</p>' : '<p class="muted" style="text-align:center;margin:14px 0 0">Aún no tienes trofeos. Supera tu mejor marca en un ejercicio y ganarás el primero.</p>'}</div></div>`);
+    <div class="sheet-body"><div class="cab"><div class="cab-in"><div class="cab-plate"><span>Sala de trofeos</span></div>
+      ${shelves.map(sh => `<div class="shelf">${sh.map((g, k) => g
+        ? `<button class="trophy-item" style="--d:${k * .9}s" data-act="extrophies" data-ex="${esc(g[0])}"><span class="tfig">${TROPHY_SVG}${g[1].length > 1 ? `<b class="tcount">${g[1].length}</b>` : ''}</span><span class="plaque">${esc(g[0])}</span></button>`
+        : `<span class="trophy-item ghost"><span class="tfig">${TROPHY_SVG}</span></span>`).join('')}</div>`).join('')}
+      <div class="glass"></div></div></div>
+    <p class="muted" style="text-align:center;margin:14px 0 0">${groups.length ? 'Toca un trofeo para ver todos sus récords' : 'Aún no tienes trofeos. Supera tu mejor marca en un ejercicio y ganarás el primero.'}</p></div></div>`);
 }
-function openTrophyEx(name) {
+// Ventana con todos los récords de un ejercicio
+function showTrophyEx(name) {
   const list = (trophyGroups().find(g => g[0] === name) || [name, []])[1];
-  if (!list.length) return openTrophies();
-  openSheet(`<div class="panel"><div class="sheet-head"><button class="back" data-act="trophies" style="margin:0">‹ Trofeos</button><button class="icon close" data-act="closesheet" aria-label="Cerrar">✕</button></div>
-    <div class="sheet-body"><div class="row" style="gap:14px;margin-bottom:16px"><span class="medal"><img src="${exImg(name)}" alt="" draggable="false"></span>
-      <div><div class="ex-name" style="font-size:20px">${esc(name)}</div><div class="muted">${list.length} récord${list.length === 1 ? '' : 's'} · mejor marca ${esc(fmtVal(list[0].m, list[0].v))}</div></div></div>
-    <div class="timeline">${list.map(t => `<div class="tl-row"><span class="tl-cup">${TROPHY_SVG}</span><div class="tl-body">
-      <div class="tl-gain">${esc(fmtGain(t))}</div><div class="muted">${esc(fmtVal(t.m, t.p))} → ${esc(fmtVal(t.m, t.v))}</div><div class="muted" style="font-size:12px">${esc(fmtDate(t.date, true))}</div></div></div>`).join('')}</div></div></div>`);
+  if (!list.length) return;
+  closePop();
+  const el = document.createElement('div');
+  el.id = 'pop';
+  el.innerHTML = `<div class="pop-card"><div class="pop-trophy">${TROPHY_SVG}</div>
+    <div class="pop-ex" style="font-size:20px">${esc(name)}</div>
+    <div class="muted">${list.length} récord${list.length === 1 ? '' : 's'} · mejor marca ${esc(fmtVal(list[0].m, list[0].v))}</div>
+    <div class="pop-list timeline">${list.map(t => `<div class="tl-row"><span class="tl-cup">${TROPHY_SVG}</span><div class="tl-body">
+      <div class="tl-gain">${esc(fmtGain(t))}</div><div class="muted">${esc(fmtVal(t.m, t.p))} → ${esc(fmtVal(t.m, t.v))}</div><div class="muted" style="font-size:12px">${esc(fmtDate(t.date, true))}</div></div></div>`).join('')}</div>
+    <button class="btn block" data-act="closepop" style="margin-top:14px">Cerrar</button></div>`;
+  document.body.appendChild(el);
 }
 
 /* ===== Eventos ===== */
@@ -456,7 +464,7 @@ document.addEventListener('click', ev => {
     case 'pick': openPicker(); break;
     case 'newlog': openLog(); break;
     case 'trophies': openTrophies(); break;
-    case 'extrophies': openTrophyEx(d.ex); break;
+    case 'extrophies': showTrophyEx(d.ex); break;
     case 'closepop': closePop(); break;
     case 'editlog': openLog(db.logs.find(x => x.id === d.id)); break;
     case 'logkind': logKind = d.k; document.querySelectorAll('[data-act=logkind]').forEach(b => b.classList.toggle('on', b.dataset.k === logKind)); break;

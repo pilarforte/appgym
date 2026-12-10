@@ -164,23 +164,35 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 
 /* Trofeos */
 .trophyrow{width:100%;text-align:left;border:0;color:inherit;margin-bottom:12px}
-.tr-ic{width:30px;height:30px;display:block}.tr-ic svg,.pop-trophy svg,.medal-badge svg{width:100%;height:100%;display:block}
+.tr-ic{display:block}.tr-ic svg,.pop-trophy svg,.medal-badge svg{width:100%;height:100%;display:block}
 .medal{position:relative;width:64px;height:64px;border-radius:50%;padding:3px;flex:none;background:conic-gradient(#ffe27a,#f5a623,#fff1b8,#c98a12,#ffe27a);box-shadow:0 4px 14px rgba(245,166,35,.25)}
 .medal img{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;display:block}
 /* Vitrina */
-.vitrina{position:relative;background:linear-gradient(180deg,#1d222b,#12151b);border:2px solid #343a46;border-radius:18px;padding:8px 12px 22px;box-shadow:inset 0 0 50px rgba(255,255,255,.04),0 6px 20px rgba(0,0,0,.4);overflow:hidden}
-.vitrina::before{content:'';position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 30%,rgba(255,255,255,0) 60%,rgba(255,255,255,.04) 100%);pointer-events:none}
-.shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;align-items:end;padding:16px 0 10px;margin-bottom:22px;min-height:112px}
-.shelf:last-child{margin-bottom:0}
-.shelf::after{content:'';position:absolute;left:-12px;right:-12px;bottom:-9px;height:10px;background:linear-gradient(#9a7048,#4b3320);box-shadow:0 8px 12px rgba(0,0,0,.55)}
-.trophy-item{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:inherit;min-width:0}
+.cab{position:relative;padding:11px;border-radius:22px;background:linear-gradient(145deg,#9c7248,#5c3e25 45%,#845c37 70%,#4a3220);box-shadow:0 10px 28px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.cab-in{position:relative;overflow:hidden;border-radius:13px;padding:0 10px 26px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.018) 0 2px,transparent 2px 7px),radial-gradient(ellipse at 50% 0%,#463b25 0%,#1c1810 55%,#0d0c09 100%);box-shadow:inset 0 0 36px rgba(0,0,0,.85)}
+.cab-plate{display:flex;justify-content:center;padding:12px 0 2px}
+.cab-plate span{font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:800;color:#3a2808;padding:3px 14px;border-radius:6px;background:linear-gradient(#fbe9a3,#c9901a);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.shelf{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:end;padding:26px 0 12px;margin-bottom:24px;min-height:138px}
+.shelf:last-of-type{margin-bottom:0}
+.shelf::before{content:'';position:absolute;left:4%;right:4%;top:0;bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,226,140,.3),transparent 72%);pointer-events:none}
+.shelf::after{content:'';position:absolute;left:-14px;right:-14px;bottom:-10px;height:11px;background:linear-gradient(#c79b68,#8a6340 35%,#4b3320);box-shadow:0 9px 12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35)}
+.trophy-item{position:relative;z-index:1;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:inherit;min-width:0}
 .trophy-item.ghost{opacity:.1;filter:grayscale(1)}
-.tfig{position:relative;display:block;width:62px;height:62px;filter:drop-shadow(0 0 10px rgba(245,182,58,.5))}
+.tfig{position:relative;display:block;width:64px;height:77px;filter:drop-shadow(0 0 9px rgba(245,182,58,.55)) drop-shadow(0 6px 4px rgba(0,0,0,.5));animation:float 4s ease-in-out infinite;animation-delay:var(--d,0s)}
+.trophy-item.ghost .tfig{filter:none;animation:none}
 .tfig svg{width:100%;height:100%;display:block}
-.trophy-item.ghost .tfig{filter:none}
-.tcount{position:absolute;right:-6px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 5px}
-.plaque{font-size:11px;font-weight:700;line-height:1.15;color:#ffd978;max-width:100%;text-align:center;background:rgba(0,0,0,.35);border:1px solid rgba(245,182,58,.35);border-radius:5px;padding:2px 5px}
-.trophy-item:active .tfig{transform:scale(.94)}
+@keyframes float{50%{transform:translateY(-3px)}}
+.trophy-item:not(.ghost) .tfig::before{content:'';position:absolute;top:10px;left:4px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px 3px rgba(255,240,170,.9);animation:twinkle 3.2s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes twinkle{0%,70%,100%{opacity:0;transform:scale(.4)}80%{opacity:1;transform:scale(1)}}
+.tcount{position:absolute;right:-8px;top:-4px;min-width:21px;height:21px;border-radius:11px;background:var(--accent);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.plaque{font-size:10.5px;font-weight:800;line-height:1.15;color:#3a2808;max-width:100%;text-align:center;background:linear-gradient(#fbe9a3,#c9901a);border-radius:4px;padding:2px 6px;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.trophy-item:active .tfig{transform:scale(.93)}
+/* cristal con reflejo que barre la vitrina */
+.glass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,.07),rgba(255,255,255,0) 28%,rgba(255,255,255,0) 62%,rgba(255,255,255,.05));overflow:hidden}
+.glass::after{content:'';position:absolute;top:-20%;bottom:-20%;width:34%;left:-50%;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);animation:sweep 7s ease-in-out infinite}
+@keyframes sweep{0%,55%{left:-50%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.tfig,.glass::after,.trophy-item .tfig::before{animation:none}}
 /* Récords de un ejercicio */
 .timeline{position:relative;padding-left:6px}
 .timeline::before{content:'';position:absolute;left:25px;top:14px;bottom:14px;width:2px;background:#2c313b}
@@ -201,3 +213,7 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:fall 2.4s ease-in both}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.9}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}.pop-trophy{animation:none}}
+.pop-list{max-height:36vh;overflow-y:auto;text-align:left;margin-top:14px;padding-right:2px}
+.pop-card .tl-body{background:var(--card2)}.pop-card .tl-cup{background:var(--card2);width:36px;height:36px}
+.pop-card .timeline::before{left:23px;top:8px;bottom:8px}.pop-card .timeline{padding-left:4px}
+.tr-ic{width:26px;height:31px}
