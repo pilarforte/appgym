@@ -339,7 +339,7 @@ function pickerCarousel(names) {
   const pages = [];
   for (let i = 0; i < names.length; i += 4) pages.push(names.slice(i, i + 4));
   return `<div class="carousel" data-total="${pages.length}">${pages.map(p => `<div class="slide"><div class="pgrid">${p.map(n => `<div class="pitem">
-      <img src="${exImg(n)}" alt="" loading="lazy" draggable="false">
+      <img src="${exImg(n)}" alt="${esc(n)}" loading="lazy" draggable="false" data-act="addex" data-name="${esc(n)}">
       <div class="slide-name">${esc(n)}</div>
       <button class="btn block" data-act="addex" data-name="${esc(n)}">Añadir</button></div>`).join('')}</div></div>`).join('')}</div>
     ${pages.length > 1 ? `<div class="counter" id="counter">1 / ${pages.length}</div>` : ''}`;

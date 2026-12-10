@@ -156,3 +156,4 @@ svg.chart{width:100%;height:auto;background:var(--card);border-radius:var(--r)}
 .logform input[type=date]::-webkit-date-and-time-value{text-align:center;min-width:0}
 .logform input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 .logbtn{background:var(--bar-solid);color:#fff}
+.pitem img{cursor:pointer}.pitem img:active{opacity:.8}
